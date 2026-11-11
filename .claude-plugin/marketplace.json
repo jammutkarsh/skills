@@ -1,0 +1,22 @@
+{
+  "name": "jammutkarsh-skills",
+  "owner": {
+    "name": "jammutkarsh",
+    "url": "https://github.com/jammutkarsh"
+  },
+  "description": "Personal agent skills by jammutkarsh.",
+  "plugins": [
+    {
+      "name": "ambition",
+      "source": "./",
+      "description": "Lift a task or prompt toward a more ambitious version along three axes: altitude, depth and range.",
+      "strict": false,
+      "skills": [
+        "./skills/ambition",
+        "./skills/ambition-altitude",
+        "./skills/ambition-depth",
+        "./skills/ambition-range"
+      ]
+    }
+  ]
+}
