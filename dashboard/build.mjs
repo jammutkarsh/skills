@@ -385,7 +385,7 @@ function loadLockSources() {
     for (const [name, entry] of Object.entries(lock.skills || {})) {
       const url = normalizeRepoUrl(entry.sourceUrl);
       const key = entry.source || repoSlug(url);
-      if (url || key) map.set(name, { url, library: REPO_LIBRARY[key] || libraryFor(name, url) });
+      if (url || key) map.set(name, { url, library: libraryFor(name, url) || REPO_LIBRARY[key] });
     }
   } catch {}
   return map;
