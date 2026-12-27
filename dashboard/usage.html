@@ -951,6 +951,9 @@
   .select-chevron { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); width: 0.9rem; height: 0.9rem; color: var(--muted-foreground); pointer-events: none; }
   .library-select { min-width: 10.5rem; }
   .scope-select { min-width: 7rem; }
+  .hide-toggle { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; cursor: pointer; padding: 0 0.35rem; color: var(--muted-foreground); font-size: 0.78rem; user-select: none; }
+  .hide-toggle input { width: 0.95rem; height: 0.95rem; accent-color: var(--primary); cursor: pointer; }
+  .hide-toggle:hover { color: var(--foreground); }
   .usecase-bar { border-top: 1px solid var(--border); }
   .usecase-inner { display: flex; align-items: center; gap: 0.35rem; padding: 0.5rem 2rem; overflow-x: auto; scrollbar-width: none; }
   .usecase-inner::-webkit-scrollbar { display: none; }
@@ -985,6 +988,9 @@
   .skill-card .card-header { flex: 1; padding: 1.1rem 1.15rem 0.85rem; gap: 0.45rem; }
   .skill-card .card-footer { padding: 0 1.15rem 1rem; padding-top: 0; flex-wrap: wrap; position: relative; z-index: 1; }
   .card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.55rem; }
+  .card-actions { display: flex; align-items: center; gap: 0.1rem; flex: none; position: relative; z-index: 1; }
+  .card-actions .btn { text-decoration: none; color: var(--muted-foreground); }
+  .card-actions .btn:hover { color: var(--foreground); }
   .card-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .skill-card .badge { font-size: 0.64rem; line-height: 1.25rem; padding: 0.04rem 0.5rem; }
   .skill-card .tag-usecase { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--primary); }
@@ -1403,16 +1409,26 @@ sections.forEach((details) => {
 const search = document.getElementById("skill-search");
 const scopeFilter = document.getElementById("scope-filter");
 const libraryFilter = document.getElementById("library-filter");
+const hideBundled = document.getElementById("hide-bundled");
 const chips = [...document.querySelectorAll(".usecase-chip")];
 const cards = [...document.querySelectorAll(".skill-card")];
+const HIDDEN_LIBRARIES = new Set(["figma", "cloudflare", "egm", "anthropic-skills", "claude-built-in"]);
 let activeUsecase = "all";
 
 const applyFilters = () => {
   const q = (search?.value || "").trim().toLowerCase();
   const scope = scopeFilter?.value || "installed";
+  const hide = hideBundled?.checked !== false;
+  for (const option of libraryFilter?.options || []) {
+    if (option.dataset.hiddenLib === "true") option.hidden = hide;
+  }
+  if (hide && HIDDEN_LIBRARIES.has(libraryFilter?.value)) {
+    libraryFilter.value = "all";
+  }
   const library = libraryFilter?.value || "all";
   const baseCards = cards.filter((card) =>
     card.dataset.scope === scope &&
+    !(hide && HIDDEN_LIBRARIES.has(card.dataset.library)) &&
     (library === "all" || card.dataset.library === library) &&
     (!q || card.dataset.search.includes(q))
   );
@@ -1434,10 +1450,11 @@ const applyFilters = () => {
   const sectionCounts = new Map();
   for (const card of cards) {
     const inScope = card.dataset.scope === scope;
+    const inHidden = hide && HIDDEN_LIBRARIES.has(card.dataset.library);
     const inLibrary = library === "all" || card.dataset.library === library;
     const inUsecase = activeUsecase === "all" || card.dataset.usecase === activeUsecase;
     const inQuery = !q || card.dataset.search.includes(q);
-    const match = inScope && inLibrary && inUsecase && inQuery;
+    const match = inScope && !inHidden && inLibrary && inUsecase && inQuery;
     card.classList.toggle("filtered-out", !match);
     if (match) sectionCounts.set(card.dataset.usecase, (sectionCounts.get(card.dataset.usecase) || 0) + 1);
   }
@@ -1453,6 +1470,7 @@ const applyFilters = () => {
 search?.addEventListener("input", applyFilters);
 scopeFilter?.addEventListener("change", applyFilters);
 libraryFilter?.addEventListener("change", applyFilters);
+hideBundled?.addEventListener("change", applyFilters);
 chips.forEach((chip) => {
   chip.addEventListener("click", () => {
     activeUsecase = chip.dataset.usecase;
@@ -1466,7 +1484,7 @@ chips.forEach((chip) => {
     }
   });
 });
-if (search || scopeFilter || libraryFilter) applyFilters();
+if (search || scopeFilter || libraryFilter || hideBundled) applyFilters();
 </script>
 </body>
 </html>

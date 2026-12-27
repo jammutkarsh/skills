@@ -726,6 +726,9 @@ const layoutCss = `
   .select-chevron { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); width: 0.9rem; height: 0.9rem; color: var(--muted-foreground); pointer-events: none; }
   .library-select { min-width: 10.5rem; }
   .scope-select { min-width: 7rem; }
+  .hide-toggle { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; cursor: pointer; padding: 0 0.35rem; color: var(--muted-foreground); font-size: 0.78rem; user-select: none; }
+  .hide-toggle input { width: 0.95rem; height: 0.95rem; accent-color: var(--primary); cursor: pointer; }
+  .hide-toggle:hover { color: var(--foreground); }
   .usecase-bar { border-top: 1px solid var(--border); }
   .usecase-inner { display: flex; align-items: center; gap: 0.35rem; padding: 0.5rem 2rem; overflow-x: auto; scrollbar-width: none; }
   .usecase-inner::-webkit-scrollbar { display: none; }
@@ -760,6 +763,9 @@ const layoutCss = `
   .skill-card .card-header { flex: 1; padding: 1.1rem 1.15rem 0.85rem; gap: 0.45rem; }
   .skill-card .card-footer { padding: 0 1.15rem 1rem; padding-top: 0; flex-wrap: wrap; position: relative; z-index: 1; }
   .card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.55rem; }
+  .card-actions { display: flex; align-items: center; gap: 0.1rem; flex: none; position: relative; z-index: 1; }
+  .card-actions .btn { text-decoration: none; color: var(--muted-foreground); }
+  .card-actions .btn:hover { color: var(--foreground); }
   .card-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .skill-card .badge { font-size: 0.64rem; line-height: 1.25rem; padding: 0.04rem 0.5rem; }
   .skill-card .tag-usecase { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--primary); }
@@ -911,16 +917,26 @@ sections.forEach((details) => {
 const search = document.getElementById("skill-search");
 const scopeFilter = document.getElementById("scope-filter");
 const libraryFilter = document.getElementById("library-filter");
+const hideBundled = document.getElementById("hide-bundled");
 const chips = [...document.querySelectorAll(".usecase-chip")];
 const cards = [...document.querySelectorAll(".skill-card")];
+const HIDDEN_LIBRARIES = new Set(["figma", "cloudflare", "egm", "anthropic-skills", "claude-built-in"]);
 let activeUsecase = "all";
 
 const applyFilters = () => {
   const q = (search?.value || "").trim().toLowerCase();
   const scope = scopeFilter?.value || "installed";
+  const hide = hideBundled?.checked !== false;
+  for (const option of libraryFilter?.options || []) {
+    if (option.dataset.hiddenLib === "true") option.hidden = hide;
+  }
+  if (hide && HIDDEN_LIBRARIES.has(libraryFilter?.value)) {
+    libraryFilter.value = "all";
+  }
   const library = libraryFilter?.value || "all";
   const baseCards = cards.filter((card) =>
     card.dataset.scope === scope &&
+    !(hide && HIDDEN_LIBRARIES.has(card.dataset.library)) &&
     (library === "all" || card.dataset.library === library) &&
     (!q || card.dataset.search.includes(q))
   );
@@ -942,10 +958,11 @@ const applyFilters = () => {
   const sectionCounts = new Map();
   for (const card of cards) {
     const inScope = card.dataset.scope === scope;
+    const inHidden = hide && HIDDEN_LIBRARIES.has(card.dataset.library);
     const inLibrary = library === "all" || card.dataset.library === library;
     const inUsecase = activeUsecase === "all" || card.dataset.usecase === activeUsecase;
     const inQuery = !q || card.dataset.search.includes(q);
-    const match = inScope && inLibrary && inUsecase && inQuery;
+    const match = inScope && !inHidden && inLibrary && inUsecase && inQuery;
     card.classList.toggle("filtered-out", !match);
     if (match) sectionCounts.set(card.dataset.usecase, (sectionCounts.get(card.dataset.usecase) || 0) + 1);
   }
@@ -961,6 +978,7 @@ const applyFilters = () => {
 search?.addEventListener("input", applyFilters);
 scopeFilter?.addEventListener("change", applyFilters);
 libraryFilter?.addEventListener("change", applyFilters);
+hideBundled?.addEventListener("change", applyFilters);
 chips.forEach((chip) => {
   chip.addEventListener("click", () => {
     activeUsecase = chip.dataset.usecase;
@@ -974,7 +992,7 @@ chips.forEach((chip) => {
     }
   });
 });
-if (search || scopeFilter || libraryFilter) applyFilters();
+if (search || scopeFilter || libraryFilter || hideBundled) applyFilters();
 </script>
 </body>
 </html>
@@ -990,7 +1008,10 @@ function skillCard(skill) {
   <div class="card-header">
     <div class="card-title-row">
       <h3 class="card-title skill-name"><a class="stretched-link" href="skills/${skill.slug}.html">${escapeHtml(skill.name)}</a></h3>
-      <button class="btn copy-btn" type="button" data-variant="ghost" data-size="icon-sm" data-copy="${escapeHtml(prompt)}" aria-label="Copy prompt for ${escapeHtml(skill.name)}" title="Copy: Use the ${escapeHtml(skill.name)} skill."><span class="icon-copy">${ICON_COPY}</span><span class="icon-check">${ICON_CHECK}</span></button>
+      <div class="card-actions">
+        <button class="btn copy-btn" type="button" data-variant="ghost" data-size="icon-sm" data-copy="${escapeHtml(prompt)}" aria-label="Copy prompt for ${escapeHtml(skill.name)}" title="Copy: Use the ${escapeHtml(skill.name)} skill."><span class="icon-copy">${ICON_COPY}</span><span class="icon-check">${ICON_CHECK}</span></button>
+        <a class="btn repo-btn" data-variant="ghost" data-size="icon-sm" href="${escapeHtml(skill.href)}" target="_blank" rel="noopener" aria-label="${targetLabel} for ${escapeHtml(skill.name)}" title="${targetLabel}">${ICON_LINK}</a>
+      </div>
     </div>
     <div class="card-tags">
       <span class="badge tag-usecase" data-variant="outline">${escapeHtml(categoryTitle)}</span>
@@ -998,9 +1019,6 @@ function skillCard(skill) {
     </div>
     <p class="card-description">${escapeHtml(skill.summary)}</p>
     ${skill.standout ? `<p class="card-standout"><span class="standout-label">Stands out:</span> ${escapeHtml(skill.standout)}</p>` : ""}
-  </div>
-  <div class="card-footer">
-    <a class="btn" data-variant="ghost" data-size="sm" href="${escapeHtml(skill.href)}" target="_blank" rel="noopener">${targetLabel}${ICON_LINK}</a>
   </div>
 </article>`;
 }
@@ -1060,6 +1078,8 @@ const categorySections = categories.map((cat) =>
   }),
 ).join("\n");
 
+const HIDDEN_LIBRARY_SLUGS = new Set(["figma", "cloudflare", "egm", "anthropic-skills", "claude-built-in"]);
+
 const usecaseBar = `<nav class="usecase-bar" aria-label="Use case filter">
   <div class="usecase-inner">
     <button class="usecase-chip active" type="button" data-usecase="all"><span>All</span><span class="n">${skills.length}</span></button>
@@ -1076,7 +1096,11 @@ const navTools = `<div class="nav-search">
   <label class="sr-only" for="library-filter">Library</label>
   <select class="input scope-select library-select" id="library-filter" title="Filter by library">
     <option value="all" selected>All libraries</option>
-    ${libraries.map((lib) => `<option value="${slugify(lib.name)}">${escapeHtml(lib.name)} (${lib.skills.length})</option>`).join("\n    ")}
+    ${libraries.map((lib) => {
+      const slug = slugify(lib.name);
+      const hidden = HIDDEN_LIBRARY_SLUGS.has(slug);
+      return `<option value="${slug}"${hidden ? ' hidden data-hidden-lib="true"' : ""}>${escapeHtml(lib.name)} (${lib.skills.length})</option>`;
+    }).join("\n    ")}
   </select>
   <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </div>
@@ -1087,7 +1111,11 @@ const navTools = `<div class="nav-search">
     <option value="local">Local</option>
   </select>
   <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-</div>`;
+</div>
+<label class="hide-toggle" title="Hide Figma, Cloudflare, EGM and Claude/Anthropic skills">
+  <input type="checkbox" id="hide-bundled" checked />
+  <span>Hide Figma, Cloudflare, EGM, Claude</span>
+</label>`;
 
 const skillsHtml = page(
   "Installed skills",
