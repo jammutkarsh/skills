@@ -95,16 +95,41 @@ const CATEGORIES = [
     ],
   },
   {
-    id: "workflow",
-    title: "Workflow",
-    blurb: "Planning, decisions, handoffs, specs and collaboration.",
+    id: "execution",
+    title: "Execution",
+    blurb: "Subagents, handoffs, EGM and carrying plans through to delivery.",
     members: [
-      "ask-matt", "ask-questions-at-the-end", "ambition", "ambition-altitude",
-      "ambition-depth", "ambition-range", "combine-dont-choose", "grill-me",
-      "grill-with-docs", "grilling", "handoff", "claude-handoff", "implement",
-      "wayfinder", "triage", "to-spec", "to-tickets", "codebase-design",
-      "domain-modeling", "improve-codebase-architecture", "subagent-feature-delegation",
-      "jira-ticket-writing", "github-project-backlog",
+      "ask-questions-at-the-end", "claude-handoff", "dispatching-parallel-agents",
+      "executing-plans", "handoff", "implement", "subagent-driven-development",
+      "subagent-feature-delegation",
+    ],
+  },
+  {
+    id: "architecture",
+    title: "Architecture",
+    blurb: "LLD/HLD, codebase design, domain models and design decisions.",
+    members: [
+      "codebase-design", "combine-dont-choose", "domain-modeling",
+      "grill-with-docs", "improve-codebase-architecture",
+    ],
+  },
+  {
+    id: "planning",
+    title: "Planning",
+    blurb: "Brainstorming, grilling, specs, tickets and roadmaps.",
+    members: [
+      "brainstorming", "github-project-backlog", "grill-me", "grilling",
+      "jira-ticket-writing", "to-spec", "to-tickets", "triage", "wayfinder",
+      "writing-plans",
+    ],
+  },
+  {
+    id: "meta",
+    title: "Meta",
+    blurb: "Skill routing, usage guidance and meta-workflows.",
+    members: [
+      "ambition", "ambition-altitude", "ambition-depth", "ambition-range",
+      "ask-matt",
     ],
   },
   {
@@ -161,25 +186,25 @@ const CATEGORIES = [
 // New skills discovered from plugins / synced built-ins mapped into use cases.
 const EXTRA_CATEGORY_BY_SKILL = {
   // superpowers
-  "brainstorming": "workflow", "diagnosing-superpowers": "workflow",
-  "dispatching-parallel-agents": "workflow", "executing-plans": "workflow",
+  "brainstorming": "planning", "diagnosing-superpowers": "meta",
+  "dispatching-parallel-agents": "execution", "executing-plans": "execution",
   "finishing-a-development-branch": "code", "receiving-code-review": "code",
-  "requesting-code-review": "code", "subagent-driven-development": "workflow",
+  "requesting-code-review": "code", "subagent-driven-development": "execution",
   "systematic-debugging": "bugs", "test-driven-development": "testing",
-  "using-git-worktrees": "code", "using-superpowers": "workflow",
-  "verification-before-completion": "testing", "writing-plans": "workflow",
+  "using-git-worktrees": "code", "using-superpowers": "meta",
+  "verification-before-completion": "testing", "writing-plans": "planning",
   "writing-skills": "ai",
   // EGM
-  "egm": "workflow", "egm-bootstrap": "workflow", "egm-brainstorm": "workflow",
-  "egm-draft": "workflow", "egm-drift-report": "workflow", "egm-in-chat": "workflow",
-  "egm-lite": "workflow", "egm-resolve": "workflow", "egm-review": "workflow",
-  "egm-review-loop": "workflow",
+  "egm": "execution", "egm-bootstrap": "execution", "egm-brainstorm": "execution",
+  "egm-draft": "execution", "egm-drift-report": "execution", "egm-in-chat": "execution",
+  "egm-lite": "execution", "egm-resolve": "execution", "egm-review": "execution",
+  "egm-review-loop": "execution",
   // synced Claude built-ins
   "android-widget-builder": "ui", "iphone-widget-builder": "ui",
   "built-in-browser": "testing", "chrome-browser": "testing", "computer-use": "testing",
   "deep-research": "writing", "docs": "documents", "google-workspace": "documents",
   "git-commit-organizer": "code", "import-memory": "ai", "mochi-cards": "writing",
-  "morning": "workflow",
+  "morning": "planning",
   // figma
   "figma-3d-transforms": "ui", "figma-code-connect": "ui", "figma-code-workflows": "ui",
   "figma-create-new-file": "ui", "figma-design-to-code": "ui", "figma-generate-design": "ui",
@@ -191,13 +216,13 @@ const EXTRA_CATEGORY_BY_SKILL = {
   // cloudflare plugin extra
   "sandbox-sdk": "cloud",
   // matt pocock new plugin skills
-  "batch-grill-me": "workflow", "git-guardrails-claude-code": "code", "loop-me": "workflow",
+  "batch-grill-me": "planning", "git-guardrails-claude-code": "code", "loop-me": "execution",
   "migrate-to-shoehorn": "code", "obsidian-vault": "writing", "qa": "testing",
-  "request-refactor-plan": "workflow", "scaffold-exercises": "writing",
-  "setup-pre-commit": "code", "setup-ts-deep-modules": "code", "to-questionnaire": "workflow",
-  "ubiquitous-language": "workflow", "wizard": "workflow", "writing-beats": "writing",
+  "request-refactor-plan": "planning", "scaffold-exercises": "writing",
+  "setup-pre-commit": "code", "setup-ts-deep-modules": "code", "to-questionnaire": "planning",
+  "ubiquitous-language": "architecture", "wizard": "planning", "writing-beats": "writing",
   "writing-fragments": "writing", "writing-shape": "writing",
-  "reset": "workflow",
+  "reset": "meta",
 };
 
 const CLOUDFLARE_SKILLS = new Set([
@@ -616,7 +641,7 @@ for (const s of skills) {
   let catId = categoryByName.get(s.name) || "";
   const libKey = `${s.library}::${s.name}`;
   if (EXTRA_CATEGORY_BY_SKILL[libKey]) catId = EXTRA_CATEGORY_BY_SKILL[libKey];
-  if (s.name === "reset" && s.library === "Vibe Wise") catId = "workflow";
+  if (s.name === "reset" && s.library === "Vibe Wise") catId = "meta";
   if (!catId) { unknownCategory.add(`${s.library ? s.library + "::" : ""}${s.name}`); catId = "other"; }
   s.categoryId = catId;
 }
