@@ -2,6 +2,32 @@
 
 Personal agent skills by [jammutkarsh](https://github.com/jammutkarsh), packaged as a Claude Code plugin marketplace.
 
+## Skills dashboard
+
+This repo centrally tracks the installed agent skills for OpenCode and Claude Code:
+
+- [`dashboard/skills.html`](dashboard/skills.html) — installed skills grouped by library and use case, with collapsible sections, sticky search, right-side index, installed/local filter, per-skill detail pages, and copy buttons.
+- [`dashboard/usage.html`](dashboard/usage.html) — tracked skill usage metrics.
+- [`dashboard/index.html`](dashboard/index.html) — hub linking both views.
+
+The dashboard is generated from the local skill directories, enabled Claude plugins, synced built-ins, and the skill-usage log:
+
+```sh
+node dashboard/build.mjs
+```
+
+Collapsed section state is saved in the browser and restored on the next visit.
+
+## Re-install all skills
+
+On a fresh machine, re-install all public skill packages, Claude plugin libraries, OpenCode collections, LinkedIn skills, and other public skill repos with:
+
+```sh
+./install.sh
+```
+
+Use `./install.sh --dry-run` to preview the commands first. The script rebuilds the dashboard at the end. Local generated skills and Claude-synced built-ins are not recreated by the script.
+
 ## Install
 
 In Claude Code:
