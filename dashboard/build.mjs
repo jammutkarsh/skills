@@ -1114,7 +1114,7 @@ const navTools = `<div class="nav-search">
 </div>
 <label class="hide-toggle" title="Hide Figma, Cloudflare, EGM and Claude/Anthropic skills">
   <input type="checkbox" id="hide-bundled" checked />
-  <span>Hide Figma, Cloudflare, EGM, Claude</span>
+  <span>Hide</span>
 </label>`;
 
 const skillsHtml = page(
