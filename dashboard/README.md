@@ -19,9 +19,9 @@ Simple static pages for installed agent skills and their usage, built with [shad
 ## Rebuild
 
 ```sh
-node ~/skills/dashboard/build.mjs
-open ~/skills/dashboard/skills.html
-open ~/skills/dashboard/usage.html
+node ~/nwz/skills/dashboard/build.mjs
+open ~/nwz/skills/dashboard/skills.html
+open ~/nwz/skills/dashboard/usage.html
 ```
 
 ## Curated summaries

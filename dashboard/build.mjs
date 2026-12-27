@@ -894,7 +894,7 @@ ${belowNav}
 </div>
 <div class="page">
   ${body}
-  <footer class="muted">Generated ${escapeHtml(generated.toISOString().slice(0, 10))} · Rebuild with <code class="code">node ~/skills/dashboard/build.mjs</code></footer>
+  <footer class="muted">Generated ${escapeHtml(generated.toISOString().slice(0, 10))} · Rebuild with <code class="code">node ~/nwz/skills/dashboard/build.mjs</code></footer>
 </div>
 <script>
 document.querySelectorAll(".copy-btn").forEach((button) => {
