@@ -5,12 +5,13 @@ Simple static pages for installed agent skills and their usage, built with [shad
 ## Pages
 
 - `index.html` — tiny hub linking to the two views.
-- `skills.html` — installed skills grouped into collapsible **Libraries** (Superpowers, Matt Pocock Skills, Cloudflare, Anthropic Skills, Claude Built-in, Figma, EGM, Slack, Specular, etc.) and **Use cases** for standalone skills. Includes:
-  - sticky navbar with search
-  - Installed / Local scope filter (Installed is default; Local shows generated skills)
-  - right-side sticky index of libraries and use cases
+- `skills.html` — skills grouped by **Use case** in collapsible sections (state saved in `localStorage`). Includes:
+  - sticky navbar with search, **Library dropdown**, Installed / Local filter, and nav
+  - **Use case filter bar** directly below the navbar with live counts
+  - every library skill is tagged with its use case (and library) so all skills for a use case appear together
+  - full-width card grid
   - concise curated English summary + "Stands out" line per card
-  - copy icon button in the card title row (copies `Use the <skill-name> skill.`)
+  - copy icon button in the card title row (copies `Use <skill-name> skill.`)
   - card click opens the skill's local details page (repository link is inside details)
 - `skills/<name>.html` — one detail page per skill with summary, standout, metadata and repository/local-file links.
 - `usage.html` — total uses and most-used skills.

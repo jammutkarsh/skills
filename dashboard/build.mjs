@@ -197,6 +197,7 @@ const EXTRA_CATEGORY_BY_SKILL = {
   "setup-pre-commit": "code", "setup-ts-deep-modules": "code", "to-questionnaire": "workflow",
   "ubiquitous-language": "workflow", "wizard": "workflow", "writing-beats": "writing",
   "writing-fragments": "writing", "writing-shape": "writing",
+  "reset": "workflow",
 };
 
 const CLOUDFLARE_SKILLS = new Set([
@@ -644,16 +645,15 @@ const libraries = [...libraryMap.values()].sort((a, b) => {
 });
 for (const lib of libraries) lib.skills.sort((a, b) => a.name.localeCompare(b.name));
 
-const standaloneByCategory = new Map();
+const byCategory = new Map();
 for (const s of skills) {
-  if (s.library) continue;
   const cat = s.categoryId || "other";
-  if (!standaloneByCategory.has(cat)) standaloneByCategory.set(cat, []);
-  standaloneByCategory.get(cat).push(s);
+  if (!byCategory.has(cat)) byCategory.set(cat, []);
+  byCategory.get(cat).push(s);
 }
 const categories = CATEGORIES
   .map((cat) => {
-    const members = (standaloneByCategory.get(cat.id) || []).sort((a, b) => a.name.localeCompare(b.name));
+    const members = (byCategory.get(cat.id) || []).sort((a, b) => a.name.localeCompare(b.name));
     return { ...cat, members };
   })
   .filter((c) => c.members.length > 0);
@@ -710,8 +710,9 @@ const layoutCss = `
   }
   html { background: var(--background); }
   body { margin: 0; min-height: 100vh; background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-  .topbar { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--background) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
-  .topbar-inner { max-width: none; margin: 0; padding: 0.65rem 2rem; display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap; }
+  .site-header { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--background) 90%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
+  .topbar { background: transparent; }
+  .topbar-inner { max-width: none; margin: 0; padding: 0.65rem 2rem; display: flex; align-items: center; gap: 0.75rem 0.85rem; flex-wrap: wrap; }
   .brand { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 650; font-size: 0.9rem; letter-spacing: -0.01em; color: var(--foreground); text-decoration: none; white-space: nowrap; }
   .brand-mark { width: 1.5rem; height: 1.5rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.5rem; background: var(--primary); color: var(--primary-foreground); box-shadow: var(--shadow-xs); }
   .brand-mark svg { width: 0.9rem; height: 0.9rem; }
@@ -720,7 +721,20 @@ const layoutCss = `
   .nav-search .input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent); }
   .search-icon { position: absolute; left: 0.85rem; top: 50%; transform: translateY(-50%); color: var(--muted-foreground); pointer-events: none; }
   .topbar-right { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; }
-  .scope-select { height: 2.4rem; width: auto; min-width: 7.5rem; padding: 0 0.65rem; border-radius: 999px; background: var(--card); font-size: 0.8125rem; box-shadow: var(--shadow-xs); }
+  .select-wrap { position: relative; display: inline-flex; align-items: center; }
+  .select-wrap select { appearance: none; -webkit-appearance: none; height: 2.4rem; width: auto; padding: 0 2.1rem 0 0.8rem; border-radius: 999px; background: var(--card); font-size: 0.8125rem; box-shadow: var(--shadow-xs); cursor: pointer; }
+  .select-chevron { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); width: 0.9rem; height: 0.9rem; color: var(--muted-foreground); pointer-events: none; }
+  .library-select { min-width: 10.5rem; }
+  .scope-select { min-width: 7rem; }
+  .usecase-bar { border-top: 1px solid var(--border); }
+  .usecase-inner { display: flex; align-items: center; gap: 0.35rem; padding: 0.5rem 2rem; overflow-x: auto; scrollbar-width: none; }
+  .usecase-inner::-webkit-scrollbar { display: none; }
+  .usecase-chip { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; border: 1px solid transparent; background: transparent; color: var(--muted-foreground); padding: 0.34rem 0.7rem; border-radius: 999px; font: inherit; font-size: 0.78rem; font-weight: 550; cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; }
+  .usecase-chip:hover { color: var(--foreground); background: var(--accent); }
+  .usecase-chip.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .usecase-chip .n { font-size: 0.68rem; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
+  .usecase-chip.active .n { color: inherit; opacity: .8; }
+  .usecase-chip.filtered-out { display: none; }
   .nav { display: flex; align-items: center; gap: 0.15rem; padding: 0.2rem; border: 1px solid var(--border); border-radius: 999px; background: color-mix(in srgb, var(--card) 70%, transparent); }
   .nav a { color: var(--muted-foreground); text-decoration: none; font-size: 0.8125rem; font-weight: 550; padding: 0.38rem 0.75rem; border-radius: 999px; }
   .nav a:hover { color: var(--foreground); background: var(--accent); }
@@ -730,17 +744,8 @@ const layoutCss = `
   .page-header .h1 { margin: 0; }
   .page-sub { margin: 0; color: var(--muted-foreground); }
   .toolbar { display: flex; align-items: center; gap: 1rem; margin: 0 0 1.25rem; }
-  .content-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 1.75rem; align-items: start; }
-  .side-index { position: sticky; top: 4.8rem; max-height: calc(100vh - 5.8rem); overflow: auto; }
-  .index-card { padding: 0.95rem 1rem; background: var(--card); box-shadow: var(--shadow-sm); }
-  .index-title { margin: 0 0 0.45rem; font-size: 0.6875rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.09em; color: var(--muted-foreground); }
-  .index-list { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.08rem; }
-  .index-list:last-child { margin-bottom: 0; }
-  .index-list a { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.3rem 0.45rem; border-radius: var(--radius-sm); color: var(--foreground); text-decoration: none; font-size: 0.8125rem; }
-  .index-list a:hover { background: var(--accent); color: var(--accent-foreground); }
-  .index-list .n { color: var(--muted-foreground); font-variant-numeric: tabular-nums; font-size: 0.75rem; }
-  .index-list a:hover .n { color: inherit; }
-  .group-section { margin: 0 0 0.85rem; scroll-margin-top: 4.8rem; background: color-mix(in srgb, var(--card) 38%, transparent); }
+  .content-layout { display: block; width: 100%; }
+  .group-section { margin: 0 0 0.85rem; scroll-margin-top: 7.5rem; background: color-mix(in srgb, var(--card) 38%, transparent); }
   .group-section .collapsible-trigger { padding: 0.8rem 1rem; gap: 0.65rem; font-weight: 600; }
   .group-section .collapsible-trigger:hover { background: var(--accent); color: var(--accent-foreground); }
   .group-section .collapsible-trigger:hover .badge { background: var(--background); color: var(--foreground); }
@@ -749,12 +754,16 @@ const layoutCss = `
   .group-section .collapsible-chevron { margin-left: auto; color: var(--muted-foreground); }
   .group-section .collapsible-content { padding: 0.85rem 1rem 1rem; color: inherit; }
   .group-section[open] .collapsible-trigger { border-bottom: 1px solid var(--border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
-  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); gap: 0.9rem; }
+  .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 0.9rem; }
   .skill-card { position: relative; display: flex; flex-direction: column; box-shadow: var(--shadow-xs); transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
   .skill-card:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
   .skill-card .card-header { flex: 1; padding: 1.1rem 1.15rem 0.85rem; gap: 0.45rem; }
   .skill-card .card-footer { padding: 0 1.15rem 1rem; padding-top: 0; flex-wrap: wrap; position: relative; z-index: 1; }
   .card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.55rem; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+  .skill-card .badge { font-size: 0.64rem; line-height: 1.25rem; padding: 0.04rem 0.5rem; }
+  .skill-card .tag-usecase { border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--primary); }
+  .skill-card .tag-library { background: var(--secondary); color: var(--secondary-foreground); }
   .skill-name { font-family: var(--font-mono); font-size: 0.875rem; line-height: 1.4; overflow-wrap: anywhere; margin: 0; }
   .skill-name a { color: inherit; text-decoration: none; }
   .skill-name a:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
@@ -796,12 +805,9 @@ const layoutCss = `
   .back-link { display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: 0.85rem; color: var(--muted-foreground); text-decoration: none; font-size: 0.8125rem; }
   .back-link:hover { color: var(--foreground); }
   .filtered-out { display: none !important; }
-  @media (max-width: 1040px) {
-    .content-layout { grid-template-columns: minmax(0, 1fr); }
-    .side-index { display: none; }
-  }
   @media (max-width: 640px) {
     .topbar-inner { padding: 0.65rem 1rem; }
+    .usecase-inner { padding: 0.5rem 1rem; }
     .page { padding: 1rem 1rem 3rem; }
   }
 `;
@@ -822,7 +828,7 @@ const vendorStyles = vendorCss
   .map((href) => fs.readFileSync(path.join(here, href), "utf8"))
   .join("\n");
 
-function page(title, current, body, { base = "", navTools = "" } = {}) {
+function page(title, current, body, { base = "", navTools = "", belowNav = "" } = {}) {
   const nav = [
     ["skills.html", "skills", "Skills"],
     ["usage.html", "usage", "Usage"],
@@ -841,6 +847,7 @@ ${layoutCss}
 </style>
 </head>
 <body>
+<div class="site-header">
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="${base}index.html"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span><span>Skills</span></a>
@@ -852,6 +859,8 @@ ${layoutCss}
     </div>
   </div>
 </header>
+${belowNav}
+</div>
 <div class="page">
   ${body}
   <footer class="muted">Generated ${escapeHtml(generated.toISOString().slice(0, 10))} · Rebuild with <code class="code">node ~/skills/dashboard/build.mjs</code></footer>
@@ -884,51 +893,11 @@ document.querySelectorAll(".copy-btn").forEach((button) => {
   });
 });
 
-const search = document.getElementById("skill-search");
-const scopeFilter = document.getElementById("scope-filter");
-if (search || scopeFilter) {
-  const cards = [...document.querySelectorAll(".skill-card")];
-  const sections = [...document.querySelectorAll("[data-section]")];
-  const indexLinks = [...document.querySelectorAll(".index-list a")];
-  const count = document.getElementById("skill-count");
-  const apply = () => {
-    const q = (search?.value || "").trim().toLowerCase();
-    const scope = scopeFilter?.value || "installed";
-    let shown = 0;
-    const sectionCounts = new Map();
-    for (const card of cards) {
-      const matchesScope = card.dataset.scope === scope;
-      const matchesQuery = !q || card.dataset.search.includes(q);
-      const match = matchesScope && matchesQuery;
-      card.classList.toggle("filtered-out", !match);
-      if (match) {
-        shown++;
-        sectionCounts.set(card.dataset.section, (sectionCounts.get(card.dataset.section) || 0) + 1);
-      }
-    }
-    for (const section of sections) {
-      const n = sectionCounts.get(section.dataset.section) || 0;
-      section.classList.toggle("filtered-out", n === 0);
-      if (section.tagName === "DETAILS" && q && n > 0) section.open = true;
-      const badge = section.querySelector("[data-count]");
-      if (badge) badge.textContent = n;
-    }
-    for (const link of indexLinks) {
-      const n = sectionCounts.get(link.dataset.section) || 0;
-      link.parentElement.classList.toggle("filtered-out", n === 0);
-      const nEl = link.querySelector(".n");
-      if (nEl) nEl.textContent = n;
-    }
-    if (count) count.textContent = (q || scope === "local" ? shown + " of " + cards.length + " skills" : shown + " skills");
-  };
-  search?.addEventListener("input", apply);
-  scopeFilter?.addEventListener("change", apply);
-  apply();
-}
 const storageKey = "skills-dashboard:sections";
 let savedSections = {};
 try { savedSections = JSON.parse(localStorage.getItem(storageKey) || "{}") || {}; } catch {}
-document.querySelectorAll("details[data-section]").forEach((details) => {
+const sections = [...document.querySelectorAll("details[data-section]")];
+sections.forEach((details) => {
   if (typeof savedSections[details.dataset.section] === "boolean") details.open = savedSections[details.dataset.section];
   details.querySelector("summary")?.addEventListener("click", () => {
     setTimeout(() => {
@@ -938,12 +907,74 @@ document.querySelectorAll("details[data-section]").forEach((details) => {
     }, 0);
   });
 });
-document.querySelectorAll(".index-list a").forEach((link) => {
-  link.addEventListener("click", () => {
-    const target = document.querySelector(link.getAttribute("href"));
-    if (target?.tagName === "DETAILS") target.open = true;
+
+const search = document.getElementById("skill-search");
+const scopeFilter = document.getElementById("scope-filter");
+const libraryFilter = document.getElementById("library-filter");
+const chips = [...document.querySelectorAll(".usecase-chip")];
+const cards = [...document.querySelectorAll(".skill-card")];
+let activeUsecase = "all";
+
+const applyFilters = () => {
+  const q = (search?.value || "").trim().toLowerCase();
+  const scope = scopeFilter?.value || "installed";
+  const library = libraryFilter?.value || "all";
+  const baseCards = cards.filter((card) =>
+    card.dataset.scope === scope &&
+    (library === "all" || card.dataset.library === library) &&
+    (!q || card.dataset.search.includes(q))
+  );
+  const chipCounts = new Map([["all", baseCards.length]]);
+  for (const card of baseCards) {
+    chipCounts.set(card.dataset.usecase, (chipCounts.get(card.dataset.usecase) || 0) + 1);
+  }
+  if (activeUsecase !== "all" && !(chipCounts.get(activeUsecase) > 0)) activeUsecase = "all";
+  for (const chip of chips) {
+    const id = chip.dataset.usecase;
+    const n = chipCounts.get(id) || 0;
+    const nEl = chip.querySelector(".n");
+    if (nEl) nEl.textContent = n;
+    chip.classList.toggle("active", id === activeUsecase);
+    const hide = id !== "all" && n === 0 && id !== activeUsecase;
+    chip.classList.toggle("filtered-out", hide);
+    chip.disabled = hide;
+  }
+  const sectionCounts = new Map();
+  for (const card of cards) {
+    const inScope = card.dataset.scope === scope;
+    const inLibrary = library === "all" || card.dataset.library === library;
+    const inUsecase = activeUsecase === "all" || card.dataset.usecase === activeUsecase;
+    const inQuery = !q || card.dataset.search.includes(q);
+    const match = inScope && inLibrary && inUsecase && inQuery;
+    card.classList.toggle("filtered-out", !match);
+    if (match) sectionCounts.set(card.dataset.usecase, (sectionCounts.get(card.dataset.usecase) || 0) + 1);
+  }
+  for (const section of sections) {
+    const n = sectionCounts.get(section.dataset.usecase) || 0;
+    section.classList.toggle("filtered-out", n === 0);
+    const badge = section.querySelector("[data-count]");
+    if (badge) badge.textContent = n;
+    if (n > 0 && (q || library !== "all" || activeUsecase !== "all")) section.open = true;
+  }
+};
+
+search?.addEventListener("input", applyFilters);
+scopeFilter?.addEventListener("change", applyFilters);
+libraryFilter?.addEventListener("change", applyFilters);
+chips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    activeUsecase = chip.dataset.usecase;
+    applyFilters();
+    if (activeUsecase !== "all") {
+      const section = sections.find((item) => item.dataset.usecase === activeUsecase);
+      if (section && !section.classList.contains("filtered-out")) {
+        section.open = true;
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
   });
 });
+if (search || scopeFilter || libraryFilter) applyFilters();
 </script>
 </body>
 </html>
@@ -955,12 +986,15 @@ function skillCard(skill) {
   const categoryTitle = CATEGORIES.find((c) => c.id === skill.categoryId)?.title || "Other";
   const searchText = `${skill.name} ${skill.summary} ${skill.standout} ${categoryTitle} ${skill.library}`.toLowerCase().replace(/"/g, "&quot;");
   const targetLabel = skill.isLocal ? "Local file" : "Repository";
-  const sectionId = skill.library ? `lib-${slugify(skill.library)}` : `cat-${skill.categoryId || "other"}`;
-  return `<article class="card skill-card" data-scope="${skill.scope}" data-section="${sectionId}" data-search="${escapeHtml(searchText)}">
+  return `<article class="card skill-card" data-scope="${skill.scope}" data-usecase="${escapeHtml(skill.categoryId || "other")}" data-library="${escapeHtml(skill.library ? slugify(skill.library) : "")}" data-search="${escapeHtml(searchText)}">
   <div class="card-header">
     <div class="card-title-row">
       <h3 class="card-title skill-name"><a class="stretched-link" href="skills/${skill.slug}.html">${escapeHtml(skill.name)}</a></h3>
       <button class="btn copy-btn" type="button" data-variant="ghost" data-size="icon-sm" data-copy="${escapeHtml(prompt)}" aria-label="Copy prompt for ${escapeHtml(skill.name)}" title="Copy: Use the ${escapeHtml(skill.name)} skill."><span class="icon-copy">${ICON_COPY}</span><span class="icon-check">${ICON_CHECK}</span></button>
+    </div>
+    <div class="card-tags">
+      <span class="badge tag-usecase" data-variant="outline">${escapeHtml(categoryTitle)}</span>
+      ${skill.library ? `<span class="badge tag-library" data-variant="secondary">${escapeHtml(skill.library)}</span>` : ""}
     </div>
     <p class="card-description">${escapeHtml(skill.summary)}</p>
     ${skill.standout ? `<p class="card-standout"><span class="standout-label">Stands out:</span> ${escapeHtml(skill.standout)}</p>` : ""}
@@ -971,9 +1005,9 @@ function skillCard(skill) {
 </article>`;
 }
 
-function groupSection({ id, title, members }) {
+function groupSection({ id, title, members, usecase }) {
   const cards = members.map(skillCard).join("\n");
-  return `<details class="collapsible group-section" id="${id}" data-section="${id}" open>
+  return `<details class="collapsible group-section" id="${id}" data-section="${id}" data-usecase="${escapeHtml(usecase)}" open>
   <summary class="collapsible-trigger">
     <span class="collapsible-trigger-left">
       <span class="section-title">${escapeHtml(title)}</span>
@@ -1017,56 +1051,53 @@ const hubHtml = page(
 );
 
 // Skills page
-const librarySections = libraries.map((lib) =>
-  groupSection({
-    id: `lib-${slugify(lib.name)}`,
-    title: lib.name,
-    members: lib.skills,
-  }),
-).join("\n");
 const categorySections = categories.map((cat) =>
   groupSection({
     id: `cat-${cat.id}`,
     title: cat.title,
     members: cat.members,
+    usecase: cat.id,
   }),
 ).join("\n");
 
-const indexHtml = `<aside class="side-index">
-  <nav class="card index-card" aria-label="Index">
-    <p class="index-title">Libraries</p>
-    <ul class="index-list">
-      ${libraries.map((lib) => `<li><a href="#lib-${slugify(lib.name)}" data-section="lib-${slugify(lib.name)}"><span>${escapeHtml(lib.name)}</span><span class="n">${lib.skills.length}</span></a></li>`).join("\n      ")}
-    </ul>
-    <p class="index-title">Use cases</p>
-    <ul class="index-list">
-      ${categories.map((cat) => `<li><a href="#cat-${cat.id}" data-section="cat-${cat.id}"><span>${escapeHtml(cat.title)}</span><span class="n">${cat.members.length}</span></a></li>`).join("\n      ")}
-    </ul>
-  </nav>
-</aside>`;
+const usecaseBar = `<nav class="usecase-bar" aria-label="Use case filter">
+  <div class="usecase-inner">
+    <button class="usecase-chip active" type="button" data-usecase="all"><span>All</span><span class="n">${skills.length}</span></button>
+    ${categories.map((cat) => `<button class="usecase-chip" type="button" data-usecase="${escapeHtml(cat.id)}"><span>${escapeHtml(cat.title)}</span><span class="n">${cat.members.length}</span></button>`).join("\n    ")}
+  </div>
+</nav>`;
 
 const navTools = `<div class="nav-search">
   <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
   <label class="sr-only" for="skill-search">Search skills</label>
   <input class="input" id="skill-search" type="search" placeholder="Search skills…" autocomplete="off" />
 </div>
-<label class="sr-only" for="scope-filter">Skill scope</label>
-<select class="input scope-select" id="scope-filter" title="Filter by scope">
-  <option value="installed" selected>Installed</option>
-  <option value="local">Local</option>
-</select>`;
+<div class="select-wrap">
+  <label class="sr-only" for="library-filter">Library</label>
+  <select class="input scope-select library-select" id="library-filter" title="Filter by library">
+    <option value="all" selected>All libraries</option>
+    ${libraries.map((lib) => `<option value="${slugify(lib.name)}">${escapeHtml(lib.name)} (${lib.skills.length})</option>`).join("\n    ")}
+  </select>
+  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</div>
+<div class="select-wrap">
+  <label class="sr-only" for="scope-filter">Skill scope</label>
+  <select class="input scope-select" id="scope-filter" title="Filter by scope">
+    <option value="installed" selected>Installed</option>
+    <option value="local">Local</option>
+  </select>
+  <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</div>`;
 
 const skillsHtml = page(
   "Installed skills",
   "skills",
   `<div class="content-layout">
     <main>
-      ${librarySections}
       ${categorySections}
     </main>
-    ${indexHtml}
   </div>`,
-  { navTools },
+  { navTools, belowNav: usecaseBar },
 );
 
 // Per-skill detail pages
