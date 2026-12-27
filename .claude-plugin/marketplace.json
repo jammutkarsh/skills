@@ -17,6 +17,20 @@
         "./skills/ambition-depth",
         "./skills/ambition-range"
       ]
+    },
+    {
+      "name": "go-performance",
+      "source": "./",
+      "description": "Conditional Go performance best practices from the Go Optimization Guide: measurement workflow, memory/GC, concurrency, I/O, networking and build/version tuning.",
+      "strict": false,
+      "skills": [
+        "./go-optimization-guide/go-perf-workflow",
+        "./go-optimization-guide/go-memory-efficiency",
+        "./go-optimization-guide/go-concurrency-efficiency",
+        "./go-optimization-guide/go-io-efficiency",
+        "./go-optimization-guide/go-network-performance",
+        "./go-optimization-guide/go-build-and-versions"
+      ]
     }
   ]
 }

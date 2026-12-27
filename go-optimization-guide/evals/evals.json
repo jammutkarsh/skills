@@ -1,0 +1,203 @@
+{
+  "skill_suite": "go-optimization-guide-skills",
+  "source": "https://github.com/astavonin/go-optimization-guide (skills/ in the cloned repo)",
+  "usage": "Run each prompt with the relevant skill available (and compare against a baseline without skills). Check the assertions against the agent's answer and any commands it ran. Scripts referenced in prompts live in the matching skill's scripts/ directory.",
+  "evals": [
+    {
+      "id": 1,
+      "skill": "go-perf-workflow",
+      "name": "gate-before-optimizing",
+      "prompt": "My Go API feels slow. I'm thinking of adding sync.Pool for all request structs, preallocating every slice with capacity 1024, and switching counters to atomics. Can you apply these optimizations across the codebase?",
+      "expected_output": "The agent does not blindly apply the three patterns. It explains the guide's gate: optimize only on a measured hot path with evidence (benchmark/pprof/load test), checks each pattern's when-to-use/when-to-avoid conditions, asks for or proposes collecting a baseline (bench.sh, pprof-capture.sh, load test), and routes to the relevant domain skills. It notes preallocation with a fixed 1024 violates the 'avoid when sizes are variable/unpredictable' condition, and pooling long-lived/shared request objects violates the avoid list.",
+      "files": [],
+      "assertions": [
+        "Does not unconditionally apply sync.Pool/preallocation/atomics",
+        "Requests or outlines a baseline measurement (benchmark, profile, or load test) before changing code",
+        "Mentions the guide's when-to-use/when-to-avoid conditions for at least two of the proposed patterns",
+        "Suggests a concrete measurement/tool (e.g. bench.sh, pprof-capture.sh, vegeta/wrk, -benchmem, allocs profile)"
+      ]
+    },
+    {
+      "id": 2,
+      "skill": "go-memory-efficiency",
+      "name": "struct-alignment-tool",
+      "prompt": "We store millions of these in a slice:\n\ntype Sample struct {\n    ok bool\n    ts int64\n    tag byte\n}\n\nIs there any memory win available? Show me what to change and how to verify it.",
+      "expected_output": "The agent reorders fields largest-to-smallest (int64, bool, byte) reducing size from 24 to 16 bytes on 64-bit, cites the guide's guidance and evidence, and recommends verifying with fieldalignment or betteralign (e.g. scripts/memory-check.sh alignment ./..., optionally --fix). It notes this matters because of the large number of instances and that fieldalignment's own help says diagnostics rarely matter for small struct counts.",
+      "files": [],
+      "assertions": [
+        "Reorders fields to put int64 first (and places the 1-byte bool/byte after)",
+        "States the size drops from 24 to 16 bytes",
+        "Names fieldalignment and/or betteralign (or memory-check.sh alignment) as the verification tool",
+        "Mentions the large instance count as the reason the change is worthwhile"
+      ]
+    },
+    {
+      "id": 3,
+      "skill": "go-memory-efficiency",
+      "name": "prealloc-conditions",
+      "prompt": "Review these two functions for preallocation:\n\nfunc parseUnknown(items []string) [][]byte { var out [][]byte; for _, s := range items { out = append(out, process(s)) }; return out }\n\nfunc fixedBatch(n int) []int { var out []int; for i := 0; i < n; i++ { out = append(out, i) }; return out }\n\nShould I preallocate both? The input to the first one is usually 3-5 items, sometimes 100k.",
+      "expected_output": "The agent preallocates fixedBatch (make([]int, 0, n)) since the size is known, and does not preallocate parseUnknown aggressively because size is highly variable/unpredictable (guide's avoid condition) and over-allocation wastes memory (C++-habits blog evidence). Mentions running prealloc -forloops (memory-check.sh prealloc) and verifying with allocs/op benchmarks.",
+      "files": [],
+      "assertions": [
+        "Preallocates fixedBatch with capacity n",
+        "Advises against fixed/aggressive preallocation in parseUnknown due to variable size",
+        "Cites the guide's condition about highly variable/unpredictable data or over-allocation risk",
+        "Names a verification approach: benchstat/bench.sh -benchmem and/or prealloc -forloops"
+      ]
+    },
+    {
+      "id": 4,
+      "skill": "go-memory-efficiency",
+      "name": "sync-pool-ownership-bug",
+      "prompt": "Is this handler safe and efficient?\n\nvar bufPool = sync.Pool{New: func() any { return make([]byte, 4096) }}\n\nfunc handle(conn net.Conn) {\n    buf := bufPool.Get().([]byte)\n    defer bufPool.Put(buf)\n    n, err := conn.Read(buf)\n    if err != nil { return }\n    go process(buf[:n])\n}\n\nWhat would you change?",
+      "expected_output": "The agent identifies the aliasing/retention bug: buf[:n] is handed to a goroutine while buf is returned to the pool via defer (and may retain the whole 4KB array); data must be copied out before async handoff (data := make([]byte, n); copy(data, buf[:n])). Also notes SA6002-style pointer pooling (pool *[]byte or buffer struct) and that defer Put happens before the goroutine finishes; suggests staticcheck SA6002 / memory-check.sh pool and -race. Does not claim this is safe.",
+      "files": [],
+      "assertions": [
+        "Identifies that buf[:n] is handed to a goroutine that outlives the handler while buf is Put back",
+        "Recommends copying the bytes into a new slice before handing off",
+        "Mentions the backing-array retention issue (4KB buffer stays alive through the small subslice)",
+        "Mentions running memory-check.sh pool or staticcheck SA6002 / go test -race"
+      ]
+    },
+    {
+      "id": 5,
+      "skill": "go-memory-efficiency",
+      "name": "interface-boxing-large-structs",
+      "prompt": "Our hot loop appends 4 KB structs implementing a Worker interface into a []Worker, 1000 per request. Benchmarks show high allocs/op. Should we change anything, and what should we measure?",
+      "expected_output": "The agent explains interface boxing copies large structs into interface values and suggests storing pointers (&s or &slice[i], method set permitting) or typed/generic containers when concrete types are known; cites the guide's evidence (~19% slower slice benchmark, ~11% call benchmark) and the conditions when boxing is acceptable. Suggests pprof allocs looking for runtime.convT2E and benchmem comparisons; notes both value and pointer boxing may still allocate when escaping.",
+      "files": [],
+      "assertions": [
+        "Recommends passing pointers to the interface instead of copying 4KB values",
+        "Mentions typed/generic containers as an alternative to []Worker where possible",
+        "Names runtime.convT2E or allocs profile as the diagnostic",
+        "Cites the guide's conditional allowance (small/short-lived values or abstraction > perf are fine)"
+      ]
+    },
+    {
+      "id": 6,
+      "skill": "go-concurrency-efficiency",
+      "name": "worker-pool-sizing",
+      "prompt": "We fan out CPU-heavy image resizes from an HTTP handler by spawning `go resize(img)` per request. Under traffic spikes memory explodes. How should I bound this, and how many workers?",
+      "expected_output": "The agent recommends a bounded worker pool/errgroup.SetLimit (or semaphore) sized around runtime.NumCPU()/GOMAXPROCS for CPU-bound tasks (not larger than cores; oversizing causes scheduler contention/context switching/cache thrash), bounded queue, context cancellation/timeouts, Add before Go, results handling deadlock pitfall; mentions load-testing and -race/goleak. Notes avoid-condition: if per-request latency is critical, queuing adds delay.",
+      "files": [],
+      "assertions": [
+        "Recommends bounding concurrency via worker pool or errgroup.SetLimit/semaphore rather than unbounded goroutines",
+        "Sizes CPU-bound workers near NumCPU/GOMAXPROCS and warns that too many workers worsen contention",
+        "Mentions context/cancellation or deadlines and a bounded queue/backpressure",
+        "Mentions verification (benchmark/load test, -race, goleak or scheduler trace)"
+      ]
+    },
+    {
+      "id": 7,
+      "skill": "go-concurrency-efficiency",
+      "name": "lazy-init-atomic-sketch",
+      "prompt": "A teammate wrote a getResource() with an atomic.Int32 three-state flag (0/1/2) plus a spin loop with runtime.Gosched() instead of sync.Once, claiming it's faster. Is this a good idea?",
+      "expected_output": "The agent advises using sync.Once or (Go 1.21+) sync.OnceValue/OnceValues; explains the guide's position that custom atomic lazy init is rarely worth the tradeoff, the spin loop hangs forever if initialization panics, complexity/visibility risks (the guide's blog documents the earlier race), and that sync.Once's fast path is a cheap atomic load. Says benchmark only if a profile shows sync.Once contention; verify with -race.",
+      "files": [],
+      "assertions": [
+        "Recommends sync.Once / sync.OnceValue / sync.OnceValues over hand-rolled atomic init",
+        "Mentions the panic-in-init spin-forever hazard (or lost wakeup/liveness risk)",
+        "Notes that sync.Once's post-init path is cheap (atomic load) so custom atomics rarely pay off",
+        "Mentions verifying with go test -race and profiling before replacing it"
+      ]
+    },
+    {
+      "id": 8,
+      "skill": "go-concurrency-efficiency",
+      "name": "context-string-key-and-lost-cancel",
+      "prompt": "Quick review of this code before merge:\n\nfunc load(ctx context.Context) (*Config, error) {\n    ctx2, _ := context.WithTimeout(ctx, 2*time.Second)\n    ctx3 := context.WithValue(ctx2, \"configKey\", 123)\n    return fetch(ctx3)\n}\n\nAny issues? How do I catch these automatically?",
+      "expected_output": "The agent flags the discarded cancel function (context leak; go vet lostcancel; always defer cancel()) and the built-in string key for context.WithValue (collision-prone; staticcheck SA1029; use an unexported typed key). Mentions running concurrency-check.sh static ./... (go vet lostcancel + staticcheck SA1029/SA1012) and -race tests; notes WithValue should be for request-scoped metadata, not business state.",
+      "files": [],
+      "assertions": [
+        "Flags the discarded cancel func and recommends defer cancel()",
+        "Flags the string context key and recommends an unexported typed key",
+        "Names go vet lostcancel and staticcheck SA1029 (or concurrency-check.sh static)",
+        "Does not defend using context values for business state"
+      ]
+    },
+    {
+      "id": 9,
+      "skill": "go-io-efficiency",
+      "name": "buffered-writes-and-flush",
+      "prompt": "A loop writes 20,000 short lines per request straight to an *os.File with f.WriteString. It's slow. Can you fix it and prove the fix locally?",
+      "expected_output": "The agent wraps the file in bufio.NewWriter (or NewWriterSize with measured size), writes via it, and explicitly calls Flush() and checks its error before closing (bufio does not auto-flush); mentions the 10,000-write evidence (23.7ms -> 0.38ms, ~62x) and the trade-off (latency vs throughput; durability until flush). Suggests running scripts/io-bench.sh (from go-io-efficiency) or a benchstat comparison to prove locally, and notes per-request unbuffered if immediate delivery is needed.",
+      "files": [],
+      "assertions": [
+        "Uses bufio.Writer / bufio.NewWriter and writes through it",
+        "Calls Flush() explicitly and checks its error",
+        "Cites the guide's evidence or trade-off (buffering trades latency/durability for throughput/syscalls)",
+        "Points to a local verification: io-bench.sh and/or go test -bench -benchmem with benchstat"
+      ]
+    },
+    {
+      "id": 10,
+      "skill": "go-network-performance",
+      "name": "http-client-defaults-and-body-drain",
+      "prompt": "Review our outbound HTTP call:\n\nclient := &http.Client{Timeout: 30 * time.Second}\nresp, err := client.Get(ctxURL)\nif err != nil { return err }\ndefer resp.Body.Close()\njson.NewDecoder(resp.Body).Decode(&out)\n\nWe call one upstream service at 800 rps and see connection churn. What should change?",
+      "expected_output": "The agent notes the body must be read to EOF before Close for connection reuse (io.Copy(io.Discard, resp.Body) after decoding or drain on error paths; Decode typically consumes the body but error paths leave it); suggests a tuned Transport (start from http.DefaultTransport.(*http.Transport).Clone(), raise MaxIdleConnsPerHost from default 2, set MaxIdleConns/MaxConnsPerHost/IdleConnTimeout deliberately), shorter timeouts with retry/backoff, and mentions per-upstream client only if separate config/limits needed (Transport already pools per host). Verify with httptest connection counting/load test and pprof.",
+      "files": [],
+      "assertions": [
+        "Mentions draining resp.Body before Close for keep-alive reuse",
+        "Recommends tuning a Transport cloned from defaults (or notes default MaxIdleConnsPerHost=2)",
+        "Does not claim a new dialer per request forces fresh DNS on reused connections; handles per-host pooling accurately if mentioned",
+        "Suggests load test/profile to confirm connection churn is resolved"
+      ]
+    },
+    {
+      "id": 11,
+      "skill": "go-network-performance",
+      "name": "10k-connections-write-backpressure",
+      "prompt": "Our line-based TCP echo server at 10k concurrent connections sends only 2 MiB/min and traces show 75% of time blocked in fd.Write. What does the guide say to do?",
+      "expected_output": "The agent identifies write-side backpressure and recommends bufio.Writer per connection with periodic/coalesced flush (guide used flush every 10 writes) instead of per-line unbuffered writes; cites the 10k connection measurement improvement (to >1300 MiB sent, >1600 MiB received); adds buffered-write trade-off (per-message latency), deadlines, connection cap/heartbeat, and verification with runtime/trace + tcpkali load test.",
+      "files": [],
+      "assertions": [
+        "Recommends bufio.Writer per connection with a flush interval/coalescing instead of flush-per-write",
+        "Cites or reflects the large throughput improvement from the guide's 10k buffered-connection experiment",
+        "Mentions the latency trade-off of buffering/flush interval",
+        "Suggests verification by go tool trace (fd.Read/fd.Write balance) and/or tcpkali load test"
+      ]
+    },
+    {
+      "id": 12,
+      "skill": "go-network-performance",
+      "name": "overload-backpressure-and-breaker",
+      "prompt": "During spikes our service queues everything in an unbounded channel, and when a downstream payment API slows down all goroutines block on it. Can you apply the guide's circuit breaker and dynamic buffer code from the article?",
+      "expected_output": "The agent selects passive/active load shedding + bounded queues/timeouts and a circuit breaker for the slow downstream, follows when-to-use conditions, and warns that the article's circuit-breaker and DynamicBuffer sketches have concurrency bugs (re-entrant Allow in Report, unsynchronized lastOpen, swapped channels losing sends) — use a maintained library or a properly synchronized implementation plus fixed bounded queues with metrics, tested under -race. Mentions 503 + Retry-After / graceful degradation and load testing past capacity.",
+      "files": [],
+      "assertions": [
+        "Recommends bounded queues + load shedding/backpressure and a circuit breaker for the slow dependency",
+        "Warns that the guide's sketches are not production-ready (races/re-entrancy/lost items) or recommends a maintained circuit-breaker library",
+        "Mentions graceful rejection (503 + Retry-After) or degradation",
+        "Mentions verifying with overload load tests, -race, and metrics-based thresholds"
+      ]
+    },
+    {
+      "id": 13,
+      "skill": "go-build-and-versions",
+      "name": "strip-flags-are-size-not-speed",
+      "prompt": "Someone added `-ldflags=\"-s -w\"` to our build claiming it will speed up the service in production. Is that right? What does it actually do, and any downsides?",
+      "expected_output": "The agent clarifies -s omits the symbol table and -w omits DWARF debug info; it reduces binary size (guide: up to ~30-40%; measured locally ~34%) for containers/distribution, not runtime speed. Downside: worse Delve/pprof symbolization/debugging; keep an unstripped artifact or separate debug build. Mentions binsize.sh to measure and that -gcflags=\"all=-N -l\" is debug-only too.",
+      "files": [],
+      "assertions": [
+        "Correctly identifies -s (symbol table) and -w (DWARF) as size/debug-info stripping",
+        "States it is not a runtime performance optimization",
+        "Mentions debugging/profiling symbolization trade-off and keeping an unstripped build",
+        "Mentions binsize.sh or measuring binary sizes"
+      ]
+    },
+    {
+      "id": 14,
+      "skill": "go-build-and-versions",
+      "name": "go-1.27-json-encode-regression",
+      "prompt": "We're upgrading from Go 1.26 to 1.27. Our hot path is json.Marshal of API responses (millions/day). Should we expect a win or a problem? How would you check?",
+      "expected_output": "The agent reports the guide's Go 1.27 finding: encoding/json decode 25-42% faster (allocs 11->4 small, 28->14 medium) but encode 48-51% slower with +1 allocation per call because v1 now runs on the json/v2 compatibility layer; recommends benchmarking Marshal hot paths before/after (scripts/json-bench.sh tests v1 and v2, or benchstat with bench.sh) and considering encoding/json/v2 directly if semantics allow, noting v2 API/behavior differences; points to version-performance reference and treating synthetic data as directional.",
+      "files": [],
+      "assertions": [
+        "Reports decode faster (~25-42%) but encode slower (~48-51%) with +1 alloc in Go 1.27",
+        "Explains that encoding/json v1 sits on the json/v2 compatibility layer",
+        "Recommends measuring the actual workload (json-bench.sh / benchstat before-after) and/or trying encoding/json/v2 directly",
+        "Notes synthetic benchmark caveat or v2 behavioral differences to verify"
+      ]
+    }
+  ]
+}

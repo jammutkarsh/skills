@@ -16,10 +16,13 @@ Usage:
   ./install.sh --help     Show this help
 
 Installs skill packages with the skills CLI for both Claude Code and OpenCode,
-Claude Code plugins (Superpowers, Figma, Cloudflare, EGM, Slack), cloned OpenCode
-skill collections, and
-the LinkedIn skills bundle. Finally rebuilds dashboard/index.html when Node is
-available.
+Claude Code plugins (Superpowers, Figma, Cloudflare, EGM, Slack), the Go
+performance skills in go-optimization-guide/, cloned OpenCode skill collections,
+and the LinkedIn skills bundle. Finally rebuilds dashboard/index.html when Node
+is available.
+
+Every step is idempotent: re-running updates symlinks and git clones in place,
+skips already-installed plugins, and overwrites skills-CLI packages with -y.
 EOF
 }
 
@@ -40,18 +43,46 @@ run() {
 say() { printf '\n== %s ==\n' "$1"; }
 
 add_skill() {
+  # `skills add ... -y` auto-confirms overwrites, so re-running converges on the
+  # same installed skill set.
   run npx --yes skills add "$@" -g -a claude-code -a opencode -y --no-telemetry
+}
+
+# Cache of `claude plugin list --json` for plugin_installed().
+PLUGIN_LIST=""
+PLUGIN_LIST_LOADED=0
+
+plugin_installed() {
+  local plugin="$1"
+  command -v claude >/dev/null 2>&1 || return 1
+  if [[ "$PLUGIN_LIST_LOADED" -eq 0 ]]; then
+    PLUGIN_LIST="$(claude plugin list --json 2>/dev/null || true)"
+    PLUGIN_LIST_LOADED=1
+  fi
+  # Match any JSON string starting with "<plugin>@"; the installed id is
+  # "id": "<plugin>@<marketplace>". Avoids depending on exact whitespace.
+  [[ "$PLUGIN_LIST" == *"\"${plugin}@"* ]]
 }
 
 install_plugin() {
   local plugin="$1" marketplace="$2"
+  if ! command -v claude >/dev/null 2>&1; then
+    printf 'skip plugin %s (claude CLI not found)\n' "$plugin" >&2
+    return 0
+  fi
+  if plugin_installed "$plugin"; then
+    printf 'skip plugin %s (already installed)\n' "$plugin"
+    return 0
+  fi
   run claude plugin install "$plugin" --marketplace "$marketplace" -s user -y
 }
 
 ensure_git() {
   local url="$1" dest="$2"
   if [[ -d "$dest/.git" ]]; then
-    run git -C "$dest" pull --ff-only
+    run git -C "$dest" pull --ff-only || printf 'warning: could not fast-forward %s; keeping existing checkout\n' "$dest" >&2
+  elif [[ -e "$dest" ]]; then
+    printf 'skip %s (exists and is not a git clone)\n' "$dest"
   else
     run mkdir -p "$(dirname "$dest")"
     run git clone --depth 1 "$url" "$dest"
@@ -79,7 +110,10 @@ clone_sparse_skill() {
   local cache="$HOME/.local/share/skills-sources/$name"
   if [[ -d "$cache/.git" ]]; then
     run git -C "$cache" sparse-checkout set "$remote_path"
-    run git -C "$cache" pull --ff-only
+    run git -C "$cache" pull --ff-only || printf 'warning: could not fast-forward %s; keeping existing checkout\n' "$cache" >&2
+  elif [[ -e "$cache" ]]; then
+    printf 'skip %s (exists and is not a git clone)\n' "$cache"
+    return 0
   else
     run mkdir -p "$HOME/.local/share/skills-sources"
     run git clone --depth 1 --filter=blob:none --sparse "$url" "$cache"
@@ -133,6 +167,13 @@ say "Other public skill repos"
 clone_sparse_skill "reverse-engineer-anything" https://github.com/morluto/rea.git ".agents/skills/reverse-engineer-anything"
 clone_sparse_skill "claude-to-deerflow" https://github.com/bytedance/deer-flow.git "skills/public/claude-to-deerflow"
 clone_sparse_skill "unbrowse" https://github.com/unbrowse-ai/unbrowse.git "skills/unbrowse"
+
+say "Go performance skills (go-optimization-guide/)"
+for dir in "$ROOT"/go-optimization-guide/*/; do
+  [[ -f "$dir/SKILL.md" ]] || continue
+  name="$(basename "$dir")"
+  link_skill_dir "$name" "${dir%/}"
+done
 
 say "Dashboard"
 if command -v node >/dev/null 2>&1; then
