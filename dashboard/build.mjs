@@ -27,10 +27,6 @@ const CATEGORIES = [
       "transitions-ui-generation", "frontend-design", "desktop-app-ui-design",
       "web-artifacts-builder", "theme-factory", "brand-guidelines", "canvas-design",
       "algorithmic-art", "kill-ai-slop", "design-an-interface", "prototype",
-      "threejs-animation", "threejs-asset-pipeline", "threejs-fundamentals",
-      "threejs-geometry", "threejs-interaction", "threejs-lighting", "threejs-loaders",
-      "threejs-materials", "threejs-performance", "threejs-postprocessing",
-      "threejs-react-three-fiber", "threejs-shaders", "threejs-textures",
     ],
   },
   {
@@ -94,7 +90,7 @@ const CATEGORIES = [
     blurb: "Model APIs, MCP, agents, skills and web access for agents.",
     members: [
       "claude-api", "mcp-builder", "claude-to-deerflow", "skill-creator",
-      "writing-great-skills", "find-skills", "setup-matt-pocock-skills",
+      "writing-great-skills", "setup-matt-pocock-skills",
       "template-skill",
     ],
   },
@@ -127,7 +123,6 @@ const CATEGORIES = [
       "linkedin-hook-extractor", "linkedin-humanizer", "linkedin-interviewer",
       "linkedin-post-writer", "linkedin-profile-optimizer",
       "linkedin-reply-handler", "linkedin-repurposer", "linkedin-thread-monitor",
-      "hand-raisers",
     ],
   },
   {
@@ -153,18 +148,6 @@ const CATEGORIES = [
     members: ["free-disk-space", "mac-performance-diagnostics", "kero"],
   },
   {
-    id: "api",
-    title: "API",
-    blurb: "API design, testing, mocking, monitoring and documentation.",
-    members: [
-      "ai-readiness", "api-discovery", "api-documentation", "api-engineer",
-      "api-mocking", "api-monitoring", "api-simulation", "api-testing",
-      "application-testing", "ci-integration", "cli-install", "collection-schema-v3",
-      "datasets", "flows", "mcp-testing", "performance-testing",
-      "postman-mcp-server", "variables", "webhook-testing", "workspaces",
-    ],
-  },
-  {
     id: "slack",
     title: "Slack",
     blurb: "Building, deploying, testing and using Slack apps.",
@@ -186,12 +169,6 @@ const EXTRA_CATEGORY_BY_SKILL = {
   "using-git-worktrees": "code", "using-superpowers": "workflow",
   "verification-before-completion": "testing", "writing-plans": "workflow",
   "writing-skills": "ai",
-  // ponytail
-  "ponytail": "code", "ponytail-audit": "code", "ponytail-debt": "code",
-  "ponytail-gain": "code", "ponytail-help": "code", "ponytail-review": "code",
-  // vibe-wise & autoharness
-  "Vibe Wise::learn": "workflow", "Vibe Wise::reset": "workflow",
-  "learn": "ai",
   // EGM
   "egm": "workflow", "egm-bootstrap": "workflow", "egm-brainstorm": "workflow",
   "egm-draft": "workflow", "egm-drift-report": "workflow", "egm-in-chat": "workflow",
@@ -233,7 +210,6 @@ const CLOUDFLARE_SKILLS = new Set([
 
 const PUBLIC_REPOS = {
   "claude-to-deerflow": "https://github.com/bytedance/deer-flow",
-  "hand-raisers": "https://github.com/ToolMonsters/hand-raisers",
   "kero": "https://github.com/egoist/kero",
   "reverse-engineer-anything": "https://github.com/morluto/rea",
   "unbrowse": "https://github.com/unbrowse-ai/unbrowse",
@@ -254,13 +230,11 @@ const REPO_LIBRARY = {
   "yetone/kill-ai-slop": "Kill AI Slop",
   "cloudflare/skills": "Cloudflare",
   "anthropics/skills": "Anthropic Skills",
-  "CloudAI-X/threejs-skills": "Three.js",
   "AustinZ21/cinematic-skills": "Cinematic Skills",
   "JuneYaooo/rea-video": "REA Video",
   "bradautomates/claude-video": "Claude Video",
   "sergebulaev/linkedin-skills": "LinkedIn Skills",
   "jammutkarsh/skills": "Ambition",
-  "ToolMonsters/hand-raisers": "Hand Raisers",
   "bytedance/deer-flow": "DeerFlow",
   "morluto/rea": "REA",
   "unbrowse-ai/unbrowse": "Unbrowse",
@@ -272,12 +246,8 @@ const PLUGIN_LIBRARIES = {
   "mattpocock-skills": { name: "Matt Pocock Skills", repo: "https://github.com/mattpocock/skills" },
   "cloudflare": { name: "Cloudflare", repo: "https://github.com/cloudflare/skills" },
   "figma": { name: "Figma", repo: "https://github.com/anthropics/claude-plugins-official" },
-  "postman": { name: "Postman", repo: "https://github.com/anthropics/claude-plugins-official" },
   "egm": { name: "EGM", repo: "https://github.com/google/elephant-goldfish-model" },
   "slack": { name: "Slack", repo: "https://github.com/slackapi/slack-skills-plugin" },
-  "ponytail": { name: "Ponytail", repo: "https://github.com/dietrichgebert/ponytail" },
-  "vibe-wise": { name: "Vibe Wise", repo: "https://github.com/nykooi1/vibe-wise" },
-  "autoharness": { name: "AutoHarness", repo: "https://github.com/tigerless-labs/autoharness" },
   "frontend-design": { name: "Anthropic Skills", repo: "https://github.com/anthropics/skills" },
 };
 
@@ -645,8 +615,6 @@ for (const s of skills) {
   let catId = categoryByName.get(s.name) || "";
   const libKey = `${s.library}::${s.name}`;
   if (EXTRA_CATEGORY_BY_SKILL[libKey]) catId = EXTRA_CATEGORY_BY_SKILL[libKey];
-  if (s.name === "learn" && s.library === "Vibe Wise") catId = "workflow";
-  if (s.name === "learn" && !s.library) catId = "ai";
   if (s.name === "reset" && s.library === "Vibe Wise") catId = "workflow";
   if (!catId) { unknownCategory.add(`${s.library ? s.library + "::" : ""}${s.name}`); catId = "other"; }
   s.categoryId = catId;
@@ -665,7 +633,7 @@ for (const s of skills) {
 }
 const LIBRARY_ORDER = [
   "Superpowers", "Matt Pocock Skills", "Cloudflare", "Anthropic Skills", "Claude Built-in",
-  "Three.js", "Figma", "Postman", "EGM", "Slack", "Ponytail", "Vibe Wise",
+  "Figma", "EGM", "Slack",
   "Specular", "LinkedIn Skills", "transitions.dev", "Cinetic", "AI Job Search",
   "Open Code Review", "Ambition", "Cinematic Skills",
 ];

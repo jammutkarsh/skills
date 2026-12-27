@@ -16,8 +16,8 @@ Usage:
   ./install.sh --help     Show this help
 
 Installs skill packages with the skills CLI for both Claude Code and OpenCode,
-Claude Code plugins (Superpowers, Figma, Postman, Cloudflare, EGM, Slack,
-Ponytail, Vibe Wise, AutoHarness), cloned OpenCode skill collections, and
+Claude Code plugins (Superpowers, Figma, Cloudflare, EGM, Slack), cloned OpenCode
+skill collections, and
 the LinkedIn skills bundle. Finally rebuilds dashboard/index.html when Node is
 available.
 EOF
@@ -100,18 +100,13 @@ add_skill kajisho5/ffmpeg-skill --skill '*'
 add_skill microsoft/tui-test --skill '*'
 add_skill mattpocock/skills --skill '*'
 add_skill cloudflare/skills --skill '*'
-add_skill vercel-labs/skills --skill find-skills
 add_skill bholmesdev/skills --skill free-disk-space
 add_skill yetone/kill-ai-slop --skill kill-ai-slop
 
 say "Claude Code plugin libraries"
 install_plugin superpowers anthropics/claude-plugins-official
 install_plugin figma anthropics/claude-plugins-official
-install_plugin postman anthropics/claude-plugins-official
 install_plugin cloudflare cloudflare/skills
-install_plugin ponytail dietrichgebert/ponytail
-install_plugin vibe-wise nykooi1/vibe-wise
-install_plugin autoharness tigerless-labs/autoharness
 install_plugin egm google/elephant-goldfish-model
 install_plugin slack slackapi/slack-skills-plugin
 
@@ -119,7 +114,6 @@ say "OpenCode skill collections"
 ensure_git https://github.com/AustinZ21/cinematic-skills.git "$HOME/.config/opencode/skills/cinematic-skills"
 ensure_git https://github.com/bradautomates/claude-video.git "$HOME/.config/opencode/skills/claude-video"
 ensure_git https://github.com/JuneYaooo/rea-video.git "$HOME/.config/opencode/skills/rea-video"
-ensure_git https://github.com/CloudAI-X/threejs-skills.git "$HOME/.config/opencode/skills/threejs-skills"
 ensure_git https://github.com/anthropics/skills.git "$HOME/.config/opencode/skills/webapp-testing"
 
 say "LinkedIn skills bundle"
@@ -136,12 +130,6 @@ else
 fi
 
 say "Other public skill repos"
-# hand-raisers is a single-skill repo at its root
-HAND_DIR="$HOME/.local/share/skills-sources/hand-raisers"
-ensure_git https://github.com/ToolMonsters/hand-raisers.git "$HAND_DIR"
-if [[ -f "$HAND_DIR/SKILL.md" ]]; then
-  link_skill_dir "hand-raisers" "$HAND_DIR"
-fi
 clone_sparse_skill "reverse-engineer-anything" https://github.com/morluto/rea.git ".agents/skills/reverse-engineer-anything"
 clone_sparse_skill "claude-to-deerflow" https://github.com/bytedance/deer-flow.git "skills/public/claude-to-deerflow"
 clone_sparse_skill "unbrowse" https://github.com/unbrowse-ai/unbrowse.git "skills/unbrowse"

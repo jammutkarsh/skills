@@ -29,7 +29,7 @@ export const SUMMARIES = {
   },
   "frontend-design": {
     summary: "Guidance for distinctive, intentional visual design when building or reshaping UI.",
-    standout: "Design direction and typography advice; transitions/threejs skills implement effects.",
+    standout: "Design direction and typography advice; transitions skills implement motion effects.",
   },
   "desktop-app-ui-design": {
     summary: "Designs macOS Settings panes, sidebars, rows and shortcuts with a native feel.",
@@ -66,58 +66,6 @@ export const SUMMARIES = {
   "prototype": {
     summary: "Builds a throwaway prototype to validate a state model or UI idea.",
     standout: "One quick prototype; design-an-interface compares multiple directions.",
-  },
-  "threejs-animation": {
-    summary: "Animates three.js scenes with keyframes, skeletal/morph animation and clip blending.",
-    standout: "Animation only; pair with threejs-fundamentals for scene setup.",
-  },
-  "threejs-asset-pipeline": {
-    summary: "Compresses and validates glTF assets with Draco, meshopt, KTX2, WebP/AVIF and gltfjsx.",
-    standout: "Asset optimization; not scene authoring.",
-  },
-  "threejs-fundamentals": {
-    summary: "Sets up a three.js scene, camera, renderer, render loop and resize handling.",
-    standout: "Core scene baseline for the other threejs-* skills.",
-  },
-  "threejs-geometry": {
-    summary: "Creates and shapes three.js geometry, buffers, instancing, batching and point clouds.",
-    standout: "Geometry construction; threejs-materials styles surfaces.",
-  },
-  "threejs-interaction": {
-    summary: "Adds three.js picking, camera controls, transform gizmos, drag and selection.",
-    standout: "Input/interaction layer for WebGL and WebGPU.",
-  },
-  "threejs-lighting": {
-    summary: "Adds and tunes three.js lights, shadows, HDR environments and light probes.",
-    standout: "Lighting only; threejs-materials covers material response.",
-  },
-  "threejs-loaders": {
-    summary: "Loads glTF, Draco/meshopt/KTX2, textures and HDR/EXR, with caching and disposal.",
-    standout: "Runtime asset loading; threejs-asset-pipeline shrinks the files.",
-  },
-  "threejs-materials": {
-    summary: "Chooses and configures three.js materials, blending, stencil and TSL node materials.",
-    standout: "Surface appearance; threejs-lighting sets the light sources.",
-  },
-  "threejs-performance": {
-    summary: "Measures and optimizes three.js FPS, draw calls, batching, shadows and GPU cost.",
-    standout: "Profiling and optimization pass for Three.js scenes.",
-  },
-  "threejs-postprocessing": {
-    summary: "Adds three.js post-processing passes such as bloom, depth of field and custom effects.",
-    standout: "Screen-space effect chain; threejs-shaders writes custom shaders.",
-  },
-  "threejs-react-three-fiber": {
-    summary: "Builds three.js scenes with React Three Fiber and drei, including hooks and events.",
-    standout: "React integration; plain threejs-* skills cover vanilla setups.",
-  },
-  "threejs-shaders": {
-    summary: "Writes custom GLSL or TSL shaders, uniforms, varyings and shader chunks.",
-    standout: "Low-level shader work; threejs-postprocessing composes effects.",
-  },
-  "threejs-textures": {
-    summary: "Loads and configures three.js textures, color spaces, UVs and render targets.",
-    standout: "Texture data and mapping; threejs-materials applies them.",
   },
 
   // Video
@@ -415,10 +363,6 @@ export const SUMMARIES = {
     summary: "Reference for writing predictable, well-structured skills.",
     standout: "Skill-quality guidance; skill-creator includes creation tooling.",
   },
-  "find-skills": {
-    summary: "Helps discover and install agent skills.",
-    standout: "Discovery/install helper.",
-  },
   "setup-matt-pocock-skills": {
     summary: "Configures a repo for Matt Pocock's engineering skills: tracker, labels and docs.",
     standout: "One-time setup for the mattpocock suite.",
@@ -584,10 +528,6 @@ export const SUMMARIES = {
   "linkedin-thread-monitor": {
     summary: "Tracks which LinkedIn comments got author replies and flags follow-ups.",
     standout: "Thread follow-up monitoring; engager-analytics analyzes likers.",
-  },
-  "hand-raisers": {
-    summary: "Finds public Reddit/forum asks for what you sell and drafts helpful replies.",
-    standout: "Outbound lead discovery; LinkedIn skills focus on posting and content.",
   },
 
   // Writing

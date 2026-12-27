@@ -5,7 +5,7 @@ Simple static pages for installed agent skills and their usage, built with [shad
 ## Pages
 
 - `index.html` — tiny hub linking to the two views.
-- `skills.html` — installed skills grouped into collapsible **Libraries** (Superpowers, Matt Pocock Skills, Cloudflare, Anthropic Skills, Claude Built-in, Three.js, Figma, Postman, EGM, Slack, Specular, etc.) and **Use cases** for standalone skills. Includes:
+- `skills.html` — installed skills grouped into collapsible **Libraries** (Superpowers, Matt Pocock Skills, Cloudflare, Anthropic Skills, Claude Built-in, Figma, EGM, Slack, Specular, etc.) and **Use cases** for standalone skills. Includes:
   - sticky navbar with search
   - Installed / Local scope filter (Installed is default; Local shows generated skills)
   - right-side sticky index of libraries and use cases
@@ -34,7 +34,7 @@ The build scans:
 
 - `~/.agents/skills` and `~/.claude/skills`
 - nested collections in `~/.config/opencode/skills`
-- enabled Claude plugins from `~/.claude/settings.json` + `installed_plugins.json` (Superpowers, Matt Pocock Skills, Cloudflare, Figma, Postman, EGM, Slack, Ponytail, Vibe Wise, AutoHarness)
+- enabled Claude plugins from `~/.claude/settings.json` + `installed_plugins.json` (Superpowers, Matt Pocock Skills, Cloudflare, Figma, EGM, Slack)
 - synced built-ins in `~/.claude/skills/synced`
 
 ## Usage tracking

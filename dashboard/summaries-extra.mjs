@@ -117,44 +117,10 @@ export const EXTRA_SUMMARIES = {
     standout: "Personal brief workflow; only skill for the morning brief.",
   },
 
-  // Ponytail
-  "Ponytail::ponytail": {
-    summary: "Pushes toward the simplest, shortest working solution with minimal code.",
-    standout: "Persistent minimalism mode; ponytail-audit and ponytail-review enforce it.",
-  },
-  "Ponytail::ponytail-audit": {
-    summary: "Audits the whole repo for over-engineering and things to delete.",
-    standout: "Whole-repo audit; ponytail-review checks only the diff.",
-  },
-  "Ponytail::ponytail-debt": {
-    summary: "Harvests deliberate ponytail shortcut comments into a debt ledger.",
-    standout: "Debt tracking for deferred shortcuts.",
-  },
-  "Ponytail::ponytail-gain": {
-    summary: "Shows Ponytail's measured impact scoreboard: less code, cost and speed gains.",
-    standout: "Metrics view for the Ponytail workflow.",
-  },
-  "Ponytail::ponytail-help": {
-    summary: "Displays a quick reference for all Ponytail modes, skills and commands.",
-    standout: "Help card; no code changes.",
-  },
-  "Ponytail::ponytail-review": {
-    summary: "Reviews a diff exclusively for over-engineering and deletion opportunities.",
-    standout: "Over-engineering-focused review; ponytail-audit scans the whole repo.",
-  },
-
   // Vibe Wise and AutoHarness
-  "Vibe Wise::learn": {
-    summary: "Turns development into learning-first mode where the user leads design and Claude explains concepts.",
-    standout: "Learning-first workflow; AutoHarness learn distills reusable lessons.",
-  },
-  "Vibe Wise::reset": {
+  "reset": {
     summary: "Backs up learning notes and restarts project onboarding after confirmation.",
     standout: "Reset helper for Vibe Wise; does not reset application code.",
-  },
-  "learn": {
-    summary: "Saves or distills lessons from the current session into reusable guidance.",
-    standout: "Lesson capture from the AutoHarness plugin.",
   },
 
   // Cloudflare extra
@@ -321,85 +287,4 @@ export const EXTRA_SUMMARIES = {
     standout: "Video-to-interaction mapping for Figma.",
   },
 
-  // Postman
-  "Postman::ai-readiness": {
-    summary: "Assesses or improves how well AI agents can discover, call and recover from API errors.",
-    standout: "Agent-readiness review for APIs; api-documentation covers contracts.",
-  },
-  "Postman::api-discovery": {
-    summary: "Finds APIs, owners and Postman resources when integrating a provider.",
-    standout: "API discovery and investigation.",
-  },
-  "Postman::api-documentation": {
-    summary: "Creates or improves API contracts and generates docs from collections or OpenAPI.",
-    standout: "Documentation/contract authoring.",
-  },
-  "Postman::api-engineer": {
-    summary: "Runs multi-step HTTP API tasks end to end, from contract to implementation and tests.",
-    standout: "Broad API engineering orchestrator; api-testing is test-only.",
-  },
-  "Postman::api-mocking": {
-    summary: "Creates mock APIs when the real service is not built or reachable.",
-    standout: "Mocking unreachable APIs.",
-  },
-  "Postman::api-monitoring": {
-    summary: "Sets up, runs and diagnoses recurring Postman API monitors.",
-    standout: "Scheduled monitoring; api-testing runs live requests on demand.",
-  },
-  "Postman::api-simulation": {
-    summary: "Simulates outbound service calls in code so you can run, test and reproduce fixes.",
-    standout: "Service-call simulation for tests.",
-  },
-  "Postman::api-testing": {
-    summary: "Tests endpoints with real HTTP requests, collection assertions and checks.",
-    standout: "Direct endpoint testing; api-simulation simulates dependencies.",
-  },
-  "Postman::application-testing": {
-    summary: "Connects Playwright E2E tests to Postman by capturing traffic and generating collections.",
-    standout: "Playwright-to-Postman bridge.",
-  },
-  "Postman::ci-integration": {
-    summary: "Adds API tests, linting and AI-readiness gates to CI.",
-    standout: "Postman/API CI gates.",
-  },
-  "Postman::cli-install": {
-    summary: "Installs or repairs the Postman CLI when it is missing.",
-    standout: "Setup helper for Postman CLI.",
-  },
-  "Postman::collection-schema-v3": {
-    summary: "Writes and debugs local Postman v3 collection, environment and globals files.",
-    standout: "Collection file schema reference; variables covers parameterization.",
-  },
-  "Postman::datasets": {
-    summary: "Creates or repairs dataset manifests and test inputs for collections.",
-    standout: "Dataset setup for collection runs.",
-  },
-  "Postman::flows": {
-    summary: "Runs, deploys or debugs existing Postman Flows.",
-    standout: "Postman Flows runtime; api-engineer covers scripted API work.",
-  },
-  "Postman::mcp-testing": {
-    summary: "Checks, debugs and tests local or remote MCP servers.",
-    standout: "MCP-server testing via Postman.",
-  },
-  "Postman::performance-testing": {
-    summary: "Load-tests and benchmarks APIs with concurrent virtual users and thresholds.",
-    standout: "Load/performance testing; api-testing is functional.",
-  },
-  "Postman::postman-mcp-server": {
-    summary: "Uses Postman MCP tools to inspect or change workspace resources.",
-    standout: "Postman workspace operations; api-discovery finds resources.",
-  },
-  "Postman::variables": {
-    summary: "Parameterizes requests across environments and chains values in scripts.",
-    standout: "Variable scoping and chaining.",
-  },
-  "Postman::webhook-testing": {
-    summary: "Writes, debugs and tests code receiving HTTP callbacks or webhooks.",
-    standout: "Webhook receiver testing.",
-  },
-  "Postman::workspaces": {
-    summary: "Initializes Postman in a repo and binds it to a workspace.",
-    standout: "Repo and workspace setup.",
-  },
 };
