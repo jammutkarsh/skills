@@ -99,6 +99,7 @@ add_skill specular-org/Specular --skill '*'
 add_skill kajisho5/ffmpeg-skill --skill '*'
 add_skill microsoft/tui-test --skill '*'
 add_skill mattpocock/skills --skill '*'
+add_skill cloudflare/skills --skill '*'
 add_skill vercel-labs/skills --skill find-skills
 add_skill bholmesdev/skills --skill free-disk-space
 add_skill yetone/kill-ai-slop --skill kill-ai-slop
