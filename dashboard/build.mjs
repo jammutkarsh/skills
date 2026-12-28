@@ -16,7 +16,7 @@ const CATEGORIES = [
     id: "projections",
     title: "Projections",
     blurb: "Seeing systems and what a change reshapes, with GitHub Projections.",
-    members: ["pr-change-projection"],
+    members: ["projections-explore", "pr-change-projection"],
   },
   {
     id: "ui",
@@ -972,7 +972,7 @@ let activeUsecase = "all";
 
 const applyFilters = () => {
   const q = (search?.value || "").trim().toLowerCase();
-  const scope = scopeFilter?.value || "installed";
+  const scope = scopeFilter?.value || "all";
   const hide = hideBundled?.checked !== false;
   for (const option of libraryFilter?.options || []) {
     if (option.dataset.hiddenLib === "true") option.hidden = hide;
@@ -982,7 +982,7 @@ const applyFilters = () => {
   }
   const library = libraryFilter?.value || "all";
   const baseCards = cards.filter((card) =>
-    card.dataset.scope === scope &&
+    (scope === "all" || card.dataset.scope === scope) &&
     !(hide && HIDDEN_LIBRARIES.has(card.dataset.library)) &&
     (library === "all" || card.dataset.library === library) &&
     (!q || card.dataset.search.includes(q))
@@ -1004,7 +1004,7 @@ const applyFilters = () => {
   }
   const sectionCounts = new Map();
   for (const card of cards) {
-    const inScope = card.dataset.scope === scope;
+    const inScope = scope === "all" || card.dataset.scope === scope;
     const inHidden = hide && HIDDEN_LIBRARIES.has(card.dataset.library);
     const inLibrary = library === "all" || card.dataset.library === library;
     const inUsecase = activeUsecase === "all" || card.dataset.usecase === activeUsecase;
@@ -1154,7 +1154,8 @@ const navTools = `<div class="nav-search">
 <div class="select-wrap">
   <label class="sr-only" for="scope-filter">Skill scope</label>
   <select class="input scope-select" id="scope-filter" title="Filter by scope">
-    <option value="installed" selected>Installed</option>
+    <option value="all" selected>All scopes</option>
+    <option value="installed">Installed</option>
     <option value="local">Local</option>
   </select>
   <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>

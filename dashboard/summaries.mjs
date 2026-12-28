@@ -1,6 +1,10 @@
 // Curated, concise English summaries + differentiators for installed skills.
 // Format: { summary, standout? }. "standout" is set when similar skills exist.
 export const SUMMARIES = {
+  "projections-explore": {
+    summary: "Explores Projections in the current repository: pulls the upstream agent guide, finds the built-in projections that apply and sweeps them over recent pull requests.",
+    standout: "Fetches its prompt from projections.githubnext.com so it tracks the current release; pr-change-projection builds one custom projection for a PR instead.",
+  },
   "pr-change-projection": {
     summary: "Builds a project-specific Projections view showing what a complex PR changes before it merges.",
     standout: "Review-time projection step that pairs with the Projections CLI; no other skill creates change projections.",

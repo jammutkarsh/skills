@@ -6,7 +6,7 @@ Simple static pages for installed agent skills and their usage, built with [shad
 
 - `index.html` — tiny hub linking to the two views.
 - `skills.html` — skills grouped by **Use case** in collapsible sections (state saved in `localStorage`). Includes:
-  - sticky navbar with search, **Library dropdown**, Installed / Local filter, and nav
+  - sticky navbar with search, **Library dropdown**, scope filter (All scopes / Installed / Local, All scopes by default), and nav
   - **Use case filter bar** directly below the navbar with live counts
   - every library skill is tagged with its use case (and library) so all skills for a use case appear together
   - full-width card grid

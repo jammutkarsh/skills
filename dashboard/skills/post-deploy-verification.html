@@ -1089,7 +1089,7 @@
       <a class="btn" data-variant="ghost" data-size="sm" href="file:///Users/jammutkarsh/.claude/skills/post-deploy-verification/SKILL.md" target="_blank" rel="noopener">Local file<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
     </div>
   </article>
-  <footer class="muted">Generated 2026-12-27 · Rebuild with <code class="code">node ~/nwz/skills/dashboard/build.mjs</code></footer>
+  <footer class="muted">Generated 2026-12-28 · Rebuild with <code class="code">node ~/nwz/skills/dashboard/build.mjs</code></footer>
 </div>
 <script>
 document.querySelectorAll(".copy-btn").forEach((button) => {
@@ -1145,7 +1145,7 @@ let activeUsecase = "all";
 
 const applyFilters = () => {
   const q = (search?.value || "").trim().toLowerCase();
-  const scope = scopeFilter?.value || "installed";
+  const scope = scopeFilter?.value || "all";
   const hide = hideBundled?.checked !== false;
   for (const option of libraryFilter?.options || []) {
     if (option.dataset.hiddenLib === "true") option.hidden = hide;
@@ -1155,7 +1155,7 @@ const applyFilters = () => {
   }
   const library = libraryFilter?.value || "all";
   const baseCards = cards.filter((card) =>
-    card.dataset.scope === scope &&
+    (scope === "all" || card.dataset.scope === scope) &&
     !(hide && HIDDEN_LIBRARIES.has(card.dataset.library)) &&
     (library === "all" || card.dataset.library === library) &&
     (!q || card.dataset.search.includes(q))
@@ -1177,7 +1177,7 @@ const applyFilters = () => {
   }
   const sectionCounts = new Map();
   for (const card of cards) {
-    const inScope = card.dataset.scope === scope;
+    const inScope = scope === "all" || card.dataset.scope === scope;
     const inHidden = hide && HIDDEN_LIBRARIES.has(card.dataset.library);
     const inLibrary = library === "all" || card.dataset.library === library;
     const inUsecase = activeUsecase === "all" || card.dataset.usecase === activeUsecase;
