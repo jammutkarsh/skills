@@ -63,12 +63,12 @@
       "skill": "go-memory-efficiency",
       "name": "interface-boxing-large-structs",
       "prompt": "Our hot loop appends 4 KB structs implementing a Worker interface into a []Worker, 1000 per request. Benchmarks show high allocs/op. Should we change anything, and what should we measure?",
-      "expected_output": "The agent explains interface boxing copies large structs into interface values and suggests storing pointers (&s or &slice[i], method set permitting) or typed/generic containers when concrete types are known; says when boxing is acceptable. Suggests pprof allocs looking for runtime.convT2E and benchmem comparisons; notes both value and pointer boxing may still allocate when escaping.",
+      "expected_output": "The agent explains interface boxing copies large structs into interface values and suggests storing pointers (&s or &slice[i], method set permitting) or typed/generic containers when concrete types are known; says when boxing is acceptable. Suggests a pprof allocs profile (or runtime.convT* frames in a CPU profile) and benchmem comparisons; notes both value and pointer boxing may still allocate when escaping.",
       "files": [],
       "assertions": [
         "Recommends passing pointers to the interface instead of copying 4KB values",
         "Mentions typed/generic containers as an alternative to []Worker where possible",
-        "Names runtime.convT2E or allocs profile as the diagnostic",
+        "Names an allocs profile or runtime.convT* frames in a CPU profile as the diagnostic",
         "States when boxing is acceptable (small or short-lived values, or the abstraction is worth more than the cost)"
       ]
     },
@@ -175,12 +175,12 @@
       "skill": "go-build-and-versions",
       "name": "strip-flags-are-size-not-speed",
       "prompt": "Someone added `-ldflags=\"-s -w\"` to our build claiming it will speed up the service in production. Is that right? What does it actually do, and any downsides?",
-      "expected_output": "The agent clarifies -s omits the symbol table and -w omits DWARF debug info; it reduces binary size (guide: up to ~30-40%; measured locally ~34%) for containers/distribution, not runtime speed. Downside: worse Delve/pprof symbolization/debugging; keep an unstripped artifact or separate debug build. Mentions binsize.sh to measure and that -gcflags=\"all=-N -l\" is debug-only too.",
+      "expected_output": "The agent clarifies -s omits the symbol table and -w omits DWARF debug info; it reduces binary size (guide: up to ~30-40%; measured locally ~34%) for containers/distribution, not runtime speed. Downside: Delve, perf and pprof disassembly lose symbols (runtime/pprof profiles still show names); keep an unstripped artifact or separate debug build. Mentions binsize.sh to measure and that -gcflags=\"all=-N -l\" is debug-only too.",
       "files": [],
       "assertions": [
         "Correctly identifies -s (symbol table) and -w (DWARF) as size/debug-info stripping",
         "States it is not a runtime performance optimization",
-        "Mentions debugging/profiling symbolization trade-off and keeping an unstripped build",
+        "Mentions the debugger or external-profiler symbol trade-off and keeping an unstripped build",
         "Mentions binsize.sh or measuring binary sizes"
       ]
     },

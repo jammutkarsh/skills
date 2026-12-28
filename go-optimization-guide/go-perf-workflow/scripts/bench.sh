@@ -6,8 +6,8 @@
 #   bench.sh -c <old.txt> <new.txt>       # compare two saved raw runs with benchstat
 #
 # Examples:
-#   bash <skill-dir>/scripts/bench.sh ./pkg                              # all benchmarks, 5 runs
-#   bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 8 ./pkg
+#   bash <skill-dir>/scripts/bench.sh ./pkg                              # all benchmarks, 10 runs
+#   bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 20 ./pkg
 #   bash <skill-dir>/scripts/bench.sh -o /tmp/old.txt ./pkg
 #   bash <skill-dir>/scripts/bench.sh -p 1,8 ./pkg                       # run with -cpu=1,8
 #   bash <skill-dir>/scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
@@ -52,7 +52,7 @@ ensure_benchstat() {
 
 mode="run"
 regex="."
-count="5"
+count="10" # benchstat needs at least 6 samples for a confidence interval
 out=""
 cpulist=""
 

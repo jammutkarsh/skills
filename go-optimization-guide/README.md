@@ -37,7 +37,7 @@ Recorded in `go-perf-workflow/references/review-checklist.md` ("Accuracy notes")
 - `x/exp/mmap.ReadAt` is syscall avoidance, not zero-copy; true zero-copy needs direct mapped-page access (`unix.Mmap`) and only pays when memory-bound.
 - `fieldalignment`'s own help says its diagnostics "very rarely indicate a significant problem"; align when structs are numerous/cache-sensitive, not mechanically. False sharing gain measured 3–6%.
 - Over-preallocation can be slower/heavier (the C++-habits blog result); preallocate when size is known/predictable.
-- `-ldflags="-s -w"` shrinks binaries by stripping symbols/DWARF; it is not a runtime speedup and hurts debugging/profiling symbolization.
+- `-ldflags="-s -w"` shrinks binaries by stripping symbols/DWARF; it is not a runtime speedup and hurts Delve, `perf` and pprof disassembly (Go's own pprof profiles still work).
 - `context.WithValue` string keys are flagged by staticcheck SA1029; use an unexported typed key.
 - Modern Go typed atomics (`atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`), `sync.OnceValue/OnceValues` (1.21+), `weak` (1.24+).
 
@@ -61,7 +61,7 @@ All scripts are bash. Run them from your Go project root as `bash <skill-dir>/sc
 
 | Script | What it does | Tools / auto-install |
 |---|---|---|
-| `go-perf-workflow/scripts/bench.sh` | `go test -bench -benchmem -count=5`, saves raw output, summarizes with `benchstat`; `-c old.txt new.txt` compares two runs | installs `benchstat` into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/bin` on demand |
+| `go-perf-workflow/scripts/bench.sh` | `go test -bench -benchmem -count=10`, saves raw output, summarizes with `benchstat`; `-c old.txt new.txt` compares two runs | installs `benchstat` into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/bin` on demand |
 | `go-perf-workflow/scripts/pprof-capture.sh` | captures CPU/heap/allocs/goroutine/block/mutex/trace from a pprof endpoint; prints `-top` or next command | needs `curl` + `go tool pprof` |
 | `go-memory-efficiency/scripts/memory-check.sh` | `all` / `alignment [--fix]` / `prealloc` / `pool` / `escape [--detail]` | `fieldalignment`/`betteralign`, `prealloc -forloops`, `staticcheck SA6002`, `go vet copylocks`, `go build -gcflags=-m`; auto-installs into the tool cache |
 | `go-concurrency-efficiency/scripts/concurrency-check.sh` | `static` (go vet atomic/copylocks/lostcancel + staticcheck SA6002/SA1029/SA1012/SA2000/SA2003) / `race` / `all` | staticcheck auto-install |

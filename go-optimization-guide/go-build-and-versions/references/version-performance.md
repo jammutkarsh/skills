@@ -35,7 +35,7 @@ The guide tracks **76 benchmarks** across four packages — `core` (5: allocatio
 
 ### Go 1.27 (the release with a regression to watch)
 - **`encoding/json` decoding: 25–42% faster**, allocations cut from 11 → 4 (small payloads) and 28 → 14 (medium).
-- **`encoding/json` encoding: 48–51% slower**, with one extra allocation per call (2 → 3 small, 5 → 6 with escaping). Reason: in this release the v1 package is implemented on top of `encoding/json/v2`; the compatibility layer costs more on the marshal path than it saves. Guide advice: *"If you encode JSON in a hot path, measure before upgrading — and consider calling `encoding/json/v2` directly."*
+- **`encoding/json` encoding: 48–51% slower**, with one extra allocation per call (2 → 3 small, 5 → 6 with escaping). Reason: in this release the v1 package is implemented on top of `encoding/json/v2`; the compatibility layer costs more on the marshal path than it saves. Guide advice: *"If you encode JSON in a hot path, measure before upgrading — and consider calling `encoding/json/v2` directly."* **Caveat (skill note):** in `json-bench.sh` on Go 1.27.5 (Apple M3), calling v2 directly recovered little of the loss (small 104 → 214 ns on v1, 171 ns on v2; medium 784 → 1141 ns, 1099 ns). Building with `GOEXPERIMENT=nojsonv2` restores the old v1 implementation and its encode speed, but also its slower decode; treat it as a stopgap that a later release may remove.
 - **`encoding/binary`**: 15–20% faster across `Append`, `Encode`, legacy `Write`.
 - **GC**: many small objects 18–20% faster; overall GC throughput 7–11% faster.
 - **`sync.Map`**: 8–16% faster on single-threaded and parallel access.
@@ -43,7 +43,7 @@ The guide tracks **76 benchmarks** across four packages — `core` (5: allocatio
 
 ## When to use these findings
 
-- **Planning a Go upgrade**: check whether your hot paths depend on changed stdlib areas (maps, JSON, binary, TLS, GC-small-objects). For JSON marshal-heavy services on Go 1.27, benchmark before/after; consider `encoding/json/v2` directly (`bash <skill-dir>/scripts/json-bench.sh` tests both on your toolchain).
+- **Planning a Go upgrade**: check whether your hot paths depend on changed stdlib areas (maps, JSON, binary, TLS, GC-small-objects). For JSON marshal-heavy services on Go 1.27, benchmark three ways: v1, `encoding/json/v2` directly, and `GOEXPERIMENT=nojsonv2` (`bash <skill-dir>/scripts/json-bench.sh` covers the first two; prefix it with `GOEXPERIMENT=nojsonv2` for the third).
 - **Arguing for an upgrade** (e.g. TLS handshake-heavy services for 1.25, map/GC-heavy workloads for 1.24/1.26).
 - **Not** for micro-tuning decisions: don't pin an old Go version based on one synthetic delta without measuring your own workload.
 

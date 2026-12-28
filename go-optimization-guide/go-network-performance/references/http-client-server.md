@@ -31,21 +31,18 @@ Source: `docs/02-networking/efficient-net-use.md` (with `networking-internals.md
 2. **Tune a dedicated `http.Transport` when defaults are too tight** (high concurrency to one host, spikes, slow downstreams):
 
    ```go
-   transport := &http.Transport{
-       MaxIdleConns:          1000,              // total idle conns across hosts
-       MaxIdleConnsPerHost:   100,               // default is 2 — usually the first bottleneck
-       MaxConnsPerHost:       100,               // cap concurrent conns per host (0 = unlimited)
-       IdleConnTimeout:       90 * time.Second,
-       ExpectContinueTimeout: 0,                 // only when clients don't rely on 100-continue
-       DialContext: (&net.Dialer{
-           Timeout:   5 * time.Second,
-           KeepAlive: 30 * time.Second,
-       }).DialContext,
-   }
+   transport := http.DefaultTransport.(*http.Transport).Clone() // keeps proxy, HTTP/2 and timeout defaults
+   transport.MaxIdleConns = 1000       // total idle conns across hosts (default 100)
+   transport.MaxIdleConnsPerHost = 100 // default is 2 — usually the first bottleneck
+   transport.MaxConnsPerHost = 100     // cap concurrent conns per host (0 = unlimited)
+   transport.DialContext = (&net.Dialer{
+       Timeout:   5 * time.Second, // default 30 s
+       KeepAlive: 30 * time.Second,
+   }).DialContext
    client := &http.Client{Transport: transport, Timeout: 2 * time.Second}
    ```
 
-   - **Caveat (skill note):** start from `http.DefaultTransport.(*http.Transport).Clone()` and modify fields — creating `&http.Transport{}` drops the defaults for `Proxy`, `ForceAttemptHTTP2`, `TLSHandshakeTimeout` (10 s), `IdleConnTimeout` (90 s), `ExpectContinueTimeout` (1 s), etc. `MaxIdleConnsPerHost` defaults to 2; `MaxIdleConns` defaults to 100.
+   - **Caveat (skill note):** the guide builds a bare `&http.Transport{}`; do not copy that. It drops the defaults for `Proxy`, `ForceAttemptHTTP2`, `TLSHandshakeTimeout` (10 s), `IdleConnTimeout` (90 s), `ExpectContinueTimeout` (1 s), etc., and with a custom `DialContext` it silently falls back to HTTP/1.1. `MaxIdleConnsPerHost` defaults to 2; `MaxIdleConns` defaults to 100.
    - **`MaxConnsPerHost`** prevents connection stampedes on a downstream during spikes and stops exhausting resources on the backend (guide: default client opens unbounded connections).
    - **`ExpectContinueTimeout: 0`** removes the 100-continue wait when you POST large bodies to servers that don't handle `100 Continue` properly — not a blanket default.
    - **Small `http.Client.Timeout`** instead of a long safety timeout: long timeouts hold goroutines, buffers and sockets under pressure. Pair with retries/backoff (e.g. go-retryablehttp) for resilience. (Skill note: `Client.Timeout` covers reading the whole body including streaming; use per-request `context.WithTimeout` for streaming/body-specific budgets.)

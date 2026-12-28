@@ -15,7 +15,7 @@ Do not cite a single benchmark run as proof: one run "means little in isolation"
 
 - Use `b.Loop()` (Go 1.24+) instead of the old `for i := 0; i < b.N; i++` pattern for new benchmarks — it keeps values alive and prevents compiler optimizations from hiding the work. The guide's own benchmark files use `b.Loop()`.
 - Always report allocations: `go test -run '^$' -bench . -benchmem`.
-- Run repeats (`-count=5` or more) and compare distributions, not one number. Use `benchstat` (`golang.org/x/perf/cmd/benchstat`) for mean/± delta.
+- Run repeats (`-count=10`; `benchstat` needs at least 6 for a confidence interval) and compare distributions, not one number. Use `benchstat` (`golang.org/x/perf/cmd/benchstat`) for mean/± delta.
 - Watch for measurement artefacts:
   - **Dead-code elimination**: assign results to a package-level sink or return them; don't benchmark a value the compiler can drop.
   - **Harness escapes**: the stack-allocation article shows `BenchmarkHeapAlloc` allocating 0 B/op because the returned pointer never escapes in that harness; force a real escape (global sink) to measure the heap path (upstream guide repo: `docs/01-common-patterns/src/stack-alloc_test.go`).
@@ -29,12 +29,12 @@ Do not cite a single benchmark run as proof: one run "means little in isolation"
 
 ```bash
 # raw run + stats
-go test -run '^$' -bench 'BenchmarkAppend' -benchmem -count=5 ./...
+go test -run '^$' -bench 'BenchmarkAppend' -benchmem -count=10 ./...
 
 # save two runs and compare
-go test -run '^$' -bench . -benchmem -count=5 ./... > old.txt
+go test -run '^$' -bench . -benchmem -count=10 ./... > old.txt
 # ... change code ...
-go test -run '^$' -bench . -benchmem -count=5 ./... > new.txt
+go test -run '^$' -bench . -benchmem -count=10 ./... > new.txt
 benchstat old.txt new.txt
 
 # Multiple samples per file (benchstat compares distributions)
@@ -44,8 +44,8 @@ benchstat -alpha 0.05 old.txt new.txt
 Or use the bundled helper:
 
 ```bash
-bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 5 -o /tmp/old.txt ./mypkg
-bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 5 -o /tmp/new.txt ./mypkg
+bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 10 -o /tmp/old.txt ./mypkg
+bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 10 -o /tmp/new.txt ./mypkg
 bash <skill-dir>/scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
 ```
 

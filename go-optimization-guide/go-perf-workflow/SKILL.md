@@ -49,7 +49,7 @@ Reference files are `<skill-dir>/../<skill>/references/<name>.md`; `<skill-dir>`
 Run from the user's project root (not the skill directory):
 
 ```bash
-bash <skill-dir>/scripts/bench.sh ./pkg                        # -benchmem, 5 runs, benchstat; prints the saved file
+bash <skill-dir>/scripts/bench.sh ./pkg                        # -benchmem, 10 runs, benchstat; prints the saved file
 bash <skill-dir>/scripts/bench.sh -c old.txt new.txt           # compare two runs
 bash <skill-dir>/scripts/pprof-capture.sh cpu http://localhost:6060 30   # cpu|heap|allocs|goroutine|block|mutex|trace
 ```

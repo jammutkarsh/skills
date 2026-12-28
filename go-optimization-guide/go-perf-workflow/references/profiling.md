@@ -59,7 +59,7 @@ Script: `bash <skill-dir>/scripts/pprof-capture.sh <cpu|heap|allocs|goroutine|bl
 - **GC activity**: `runtime.gcDrain`, `runtime.scanobject`, `runtime.gcBgMarkWorker`, `runtime.mallocgc` — allocation pressure/GC cost (→ `go-memory-efficiency`). In the guide's `/gc` demo, allocation + GC was ~20% of CPU samples.
 - **Scheduler overhead**: `runtime.schedule`, `runtime.mcall`, `runtime.findRunnable` — excessive goroutine churn/blocking; if they dominate, check worker/connection counts (→ `go-concurrency-efficiency`, `go-network-performance`).
 - **Lock contention**: repeated locking on shared state, blocking channel ops (`sync.(*Mutex).Lock`, `runtime.semasleep`); check mutex/block profiles.
-- **Inlined/conversion costs**: allocations attributed to `runtime.convT2E` / `runtime.convT64` indicate interface boxing (→ `interface-boxing.md`).
+- **Inlined/conversion costs**: `runtime.convT*` frames (`convT`, `convTnoptr`, `convT64`) indicate interface boxing; alloc profiles charge it to the calling function instead (→ `interface-boxing.md`).
 - **TLS handshake routines** hot → reuse connections / session resumption (→ `go-network-performance/references/sockets-dns-tls.md`).
 - Flame graphs: wide blocks = time spent; deep call chains may mean unnecessary middleware/layers; unexpected frames (reflection, routing, serialization) are findings too.
 

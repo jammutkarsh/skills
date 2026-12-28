@@ -5,8 +5,8 @@
 #
 # Builds the package twice into a temp dir and reports sizes. -s -w omits the
 # symbol table and DWARF debug info; it is a size/distribution trade-off, not a
-# runtime speed-up, and it degrades Delve/pprof symbolization — keep an
-# unstripped artifact for debugging.
+# runtime speed-up, and it removes the symbols Delve, perf and pprof
+# disassembly need — keep an unstripped artifact for debugging.
 set -euo pipefail
 
 usage() { awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit "${1:-0}"; }
@@ -45,4 +45,4 @@ awk -v d="$size_default" -v s="$size_stripped" 'BEGIN {
   if (d > 0) printf "saved          : %10d bytes (%.1f%%)\n", d-s, (d-s)*100/d
 }'
 echo
-echo "note: stripped build has no symbol table/DWARF — keep the unstripped binary for Delve/pprof." >&2
+echo "note: stripped build has no symbol table/DWARF — keep the unstripped binary for Delve, perf and pprof disassembly." >&2

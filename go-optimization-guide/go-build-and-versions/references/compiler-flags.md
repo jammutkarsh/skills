@@ -8,7 +8,7 @@ Go exposes fewer knobs than C/Rust, but `cmd/compile` and `cmd/link` have practi
 
 | Goal | Flag / technique | Notes |
 |---|---|---|
-| Smaller release binaries / containers | `-ldflags="-s -w"` | Omits symbol table (`-s`) and DWARF (`-w`); guide says up to 30–40% smaller. Trade-off: worse Delve/pprof symbolization; keep an unstripped artifact. |
+| Smaller release binaries / containers | `-ldflags="-s -w"` | Omits symbol table (`-s`) and DWARF (`-w`); guide says up to 30–40% smaller. Trade-off: Delve, `perf` and pprof disassembly lose symbols; keep an unstripped artifact. |
 | Debug with Delve | `-gcflags="all=-N -l"` | Disables optimizations (`-N`) and inlining (`-l`) so breakpoints/stack traces are reliable. Debug-only — never benchmark or ship. |
 | Cross-compile | `GOOS=... GOARCH=... go build` | e.g. `GOOS=linux GOARCH=arm64`; common values windows/darwin/linux, amd64/arm64/386/wasm. |
 | Conditional code | `//go:build debug` + `-tags=debug` | Compile debug logging/features only with the tag. |
@@ -53,7 +53,7 @@ Static build with libcurl via CGO (guide example): `#cgo LDFLAGS: -lcurl` + the 
 
 ## Condition check: when NOT to use
 
-- **Don't** add `-ldflags="-s -w"` to something you'll profile or debug in production incidents; keep separate stripped/unstripped artifacts or an unstripped copy in a debug image (skill note).
+- **Don't** add `-ldflags="-s -w"` to something you'll debug with Delve or profile with `perf` in production incidents; keep separate stripped/unstripped artifacts or an unstripped copy in a debug image (skill note).
 - **Don't** ship `-gcflags="all=-N -l"`: it disables optimizations/inlining — safe for Delve only.
 - **Don't** force static linking if your C libraries lack static archives (`.a`), or if you rely on glibc features (e.g. NSS/LDAP resolution); static linking + `netgo` changes DNS behavior (`go-network-performance/references/sockets-dns-tls.md`).
 - **Don't** expect runtime speedup from stripping: `-s -w` affects file size/debug info only (skill note; guides list it under compiler flags but not as a performance win).
@@ -63,6 +63,6 @@ Static build with libcurl via CGO (guide example): `#cgo LDFLAGS: -lcurl` + the 
 ## Caveats / pitfalls
 
 - **Caveat (skill note):** the guide states `-s -w` can reduce binary size up to 30–40%; actual savings depend on binary size, Go version and dependencies (runtime is most of a tiny binary). Measure with `binsize.sh` rather than promising a percentage.
-- **Caveat (skill note):** Go's panics still include function/line info via pclntab even with `-s -w`, but Delve/pprof symbolization/line tables degrade; don't strip builds used for profiling.
+- **Caveat (skill note):** Go's panics still include function/line info via pclntab even with `-s -w`, and `runtime/pprof` profiles keep names and lines (`-top` and `-list` work). Delve, `perf`/eBPF tools and pprof disassembly need the unstripped binary.
 - `-extldflags` is passed to the external linker only when using external linkmode (`-linkmode=external`), typically needed with CGO.
 - `-X` only sets string variables in the `main` package (or full import path) that are initialized to a constant string; build-time metadata is not a performance feature.

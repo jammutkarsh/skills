@@ -18,7 +18,7 @@ Section "When Interface Boxing Is Acceptable" — keep the interface in these ca
 - **Use pointers when assigning large values to interfaces** (where the method set permits) — store an 8-byte pointer rather than copying the whole struct. `shapes = append(shapes, &s)` instead of `shapes = append(shapes, s)`; for already-allocated slices use `&tasks[i]` to avoid a per-iteration copy.
 - **Avoid interfaces in hot paths** when the concrete type is known and stable — compute-intensive or allocation-sensitive functions should take concrete types.
 - **Use type-specific containers.** Prefer typed slices/collections (or generics, skill note) over `[]interface{}` / `[]any`.
-- **Benchmark and inspect with pprof.** Use `go test -bench -benchmem` and pprof; allocations attributed to `runtime.convT2E` (convert T to interface) indicate boxing.
+- **Benchmark and inspect with pprof.** Use `go test -bench -benchmem` and pprof; `runtime.convT*` frames (`convT`, `convTnoptr`, `convT64`, `convTstring`) in a CPU profile indicate boxing. The guide's `runtime.convT2E` no longer exists.
 
 **Decision check:** large values (> hundreds of bytes to KBs) entering interfaces inside loops/collections on an allocation- or copy-hot path, *and* the abstraction isn't worth the cost → switch to pointer/typed container. Small values, cold code, or APIs valued for decoupling → leave it.
 
@@ -54,8 +54,8 @@ for i := range tasks {
 
 ## Verify with tools
 
-- Benchmark with allocation reporting: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'BenchmarkBoxed|BenchmarkPointer' ./...` (or `go test -run '^$' -bench . -benchmem -count=5`), compare with `benchstat`.
-- Profile: capture allocs with `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh allocs http://localhost:6060`, look for `runtime.convT2E` / `runtime.convT64` / `runtime.convTstring` at the top of `alloc_space`; `-gcflags=-m` shows `moved to heap` / `escapes to heap` at the conversion.
+- Benchmark with allocation reporting: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'BenchmarkBoxed|BenchmarkPointer' ./...` (or `go test -run '^$' -bench . -benchmem -count=10`), compare with `benchstat`.
+- Profile: capture allocs with `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh allocs http://localhost:6060`, where boxing is charged to the function doing the conversion (pprof hides the runtime frame); `runtime.convT*` shows up in a CPU profile; `-gcflags=-m` shows `moved to heap` / `escapes to heap` at the conversion.
 - Check the real downstream behaviour: both value and pointer boxing allocate when the value escapes; the win is smaller copies and fewer bytes moved, not always zero allocations.
 
 ## Evidence from the guide

@@ -62,7 +62,7 @@ Production notes:
 - `semaphore.Weighted` (`golang.org/x/sync/semaphore`) when tasks are spawned elsewhere and you only need a concurrency cap (e.g. per-connection handlers, like the 10K connections `connLimiter := make(chan struct{}, 10000)` example).
 - **`wg.Add(1)` before `go func`**, never inside the goroutine. `go vet` `waitgroup` (Go 1.25+) and staticcheck SA2000 catch it; `concurrency-check.sh static` runs SA2000.
 - **No in-flight request should block forever**: give tasks a context with deadline; workers `select` on `ctx.Done()` (see `context.md`).
-- **Panics in a worker** take down the process unless recovered; decide policy explicitly (`errgroup` propagates panics unless recovered).
+- **Panics in a worker** take down the process unless recovered; decide policy explicitly (`errgroup` does not recover them or pass them to `Wait`; recover inside the task if you need to survive).
 - **Long-lived workers should block on channels/select**, not poll in tight loops.
 
 ## Verify with tools
