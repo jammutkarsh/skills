@@ -28,7 +28,7 @@ go func() {
 }()
 ```
 
-### Capturing (manual or via `scripts/pprof-capture.sh`)
+### Capturing (manual or via `bash <skill-dir>/scripts/pprof-capture.sh`)
 
 ```bash
 # CPU: 30 s sample under load
@@ -48,7 +48,7 @@ curl -sS -o trace.out 'http://localhost:6060/debug/pprof/trace?seconds=10'
 go tool trace trace.out
 ```
 
-Script: `scripts/pprof-capture.sh <cpu|heap|allocs|goroutine|block|mutex|trace> http://localhost:6060 [seconds] [outdir]`.
+Script: `bash <skill-dir>/scripts/pprof-capture.sh <cpu|heap|allocs|goroutine|block|mutex|trace> http://localhost:6060 [seconds] [outdir]`.
 
 ## What to look for in profiles
 
@@ -85,9 +85,7 @@ For network apps, wrap each phase and measure separately (`connection_observabil
 |---|---|
 | `GODEBUG=gctrace=1` | GC cycles, heap goals, pause/CPU info — confirm GC frequency/overhead before GOGC/GOMEMLIMIT tuning |
 | `GODEBUG=schedtrace=1000,scheddetail=1` | Scheduler state each second: `gomaxprocs`, `idleprocs`, `threads`, `spinningthreads`, `needspinning`, `idlethreads`, `runqueue`, `gcwaiting`, per-P (`schedtick`, `syscalltick`, `runqsize`, `timerslen`) and per-M lines |
-| `GODEBUG=netdns=go` / `cgo` / `2` | Force pure-Go or cgo resolver; `2` logs DNS queries/timing/fallbacks |
-| `GODEBUG=netpoll=1` | netpoller event logs (`poll returned n=...`, `waking g=...`) |
-| `GODEBUG=netpollWaitLatency=100` | Experimental poller fairness knob (guide anecdote: −15% p99 read latency in one HTTP/2 scenario; validate on your Go version) |
+| `GODEBUG=netdns=go` / `cgo` / `2` | Force the pure-Go or cgo resolver; `2` prints which one each lookup uses (not queries or timings) |
 
 Use `GODEBUG` output to confirm a hypothesis before touching knobs. Example scheduler output (idle process):
 
@@ -133,7 +131,7 @@ The analyzer's own help says its diagnostics "very rarely indicate a significant
 | `go tool pprof`, `go tool trace` | CPU/heap/block/scheduler evidence | all |
 | `benchstat` | statistically compared benchmark results | all |
 
-The `go-memory-efficiency/scripts/memory-check.sh` and `go-concurrency-efficiency/scripts/concurrency-check.sh` wrappers run the relevant subset for you.
+The `bash <skill-dir>/../go-memory-efficiency/scripts/memory-check.sh` and `bash <skill-dir>/../go-concurrency-efficiency/scripts/concurrency-check.sh` wrappers run the relevant subset for you.
 
 ## Profiling anti-patterns
 

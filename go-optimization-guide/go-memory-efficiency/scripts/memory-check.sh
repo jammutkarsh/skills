@@ -149,7 +149,8 @@ run_escape() {
   local flag="-m"; [ "$detail" = "1" ] && flag="-m=2"
   echo "== escape analysis (go build -gcflags='$flag' ${pkgs[*]}) ==" >&2
   local out; out="$(mktemp)"
-  if ! go build -gcflags="$flag" "${pkgs[@]}" 2>"$out"; then
+  # -o /dev/null: a lone main package would otherwise drop its binary in the repo.
+  if ! go build -o /dev/null -gcflags="$flag" "${pkgs[@]}" 2>"$out"; then
     echo "go build failed:" >&2; cat "$out"; rm -f "$out"; return 1
   fi
   local lines

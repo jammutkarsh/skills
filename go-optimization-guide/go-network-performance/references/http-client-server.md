@@ -19,13 +19,13 @@ Source: `docs/02-networking/efficient-net-use.md` (with `networking-internals.md
 
 ## HTTP client rules (each is conditional on a hot client path)
 
-1. **Drain and close `resp.Body`.** The HTTP client won't reuse connections unless the body is read to EOF. Under load, forgetting this opens a new TCP connection per request, exhausting ephemeral ports/file descriptors and causing latency cliffs.
+1. **Drain and close `resp.Body`.** An HTTP/1 connection is reused only if the body reached EOF. Go 1.27+ drains up to 256 KiB (for at most 50 ms) on `Close`; Go 1.26 and earlier close the connection instead. Draining yourself covers older toolchains. Without reuse, load opens a new TCP connection per request (port/FD exhaustion, latency cliffs).
 
    ```go
    resp, err := client.Get(url) // or Do
    if err != nil { return err }
-   io.Copy(io.Discard, resp.Body) // drain before close
    defer resp.Body.Close()
+   defer io.Copy(io.Discard, resp.Body) // deferred last, runs first: drains what you did not read
    ```
 
 2. **Tune a dedicated `http.Transport` when defaults are too tight** (high concurrency to one host, spikes, slow downstreams):
@@ -90,8 +90,8 @@ UDP suits log firehose ingestion, telemetry beacons, heartbeats, latency-sensiti
 
 ## Verify with tools
 
-- Load test the client/server under realistic concurrency (`scripts/loadtest.sh`), watching p95/p99, status codes, and connection counts.
-- pprof under load (`go-perf-workflow/scripts/pprof-capture.sh cpu|alloc|goroutine`): syscall time (`syscall.Read`/`Write`), `net/http.(*conn).serve`, `runtime.gcBgMarkWorker`, `runtime.schedule`/`findRunnable` (scheduler overhead), TLS handshake flames.
+- Load test the client/server under realistic concurrency (`bash <skill-dir>/scripts/loadtest.sh`), watching p95/p99, status codes, and connection counts.
+- pprof under load (`bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh cpu|allocs|goroutine <url>`): syscall time (`syscall.Read`/`Write`), `net/http.(*conn).serve`, `runtime.gcBgMarkWorker`, `runtime.schedule`/`findRunnable` (scheduler overhead), TLS handshake flames.
 - `go tool trace`: blocking in `fd.Read`/`fd.Write`.
 - `http.Server.ConnState` transitions + goroutine dump (`net/http.(*conn).serve` count) to spot leaked/idle connections.
 - Check `net.Dialer`/transport behavior with tests: `httptest.Server` + counting established connections for reuse/drain verification; `go test -race`.
@@ -100,6 +100,6 @@ UDP suits log firehose ingestion, telemetry beacons, heartbeats, latency-sensiti
 
 - Don't apply every `Transport` field blindly: values in the guide are examples for a high-concurrency client; your limits must match upstream capacity and timeouts. The guide itself warns for socket buffers: "measure them under load. Guessing or copying values from elsewhere usually doesn't work."
 - Body drain can block on a huge/streaming body; for streaming responses, don't read the whole body — closing without drain prevents reuse by design.
-- `io.Copy(io.Discard, resp.Body)` before `defer resp.Body.Close()` handles errors ignored; for non-keepalive cases it costs reading data you don't need — only drain when you rely on connection reuse.
+- Draining reads data you may not need: skip it for very large bodies or when the connection will not be reused.
 - `MaxConnsPerHost` limits total connections per host (dialing, active and idle), so requests block waiting for a slot and respect their context; tune it alongside `MaxIdleConnsPerHost`.
 - TLS handshake is often the dominant latency in new connections; reuse + session resumption (`sockets-dns-tls.md`) matter more than micro-tuning transports.

@@ -1,6 +1,6 @@
 # Go version performance tracking (Go 1.24 – 1.27 snapshot)
 
-Sources: `docs/03-version-tracking/index.md`, `docs/blog/posts/goperf-measurements.md`, `perf-tracking/README.md`, data in `docs/03-version-tracking/data/`.
+Sources (upstream guide repo): `docs/03-version-tracking/index.md`, `docs/blog/posts/goperf-measurements.md`, `perf-tracking/README.md`, data in `docs/03-version-tracking/data/`.
 
 ## What this is
 
@@ -43,21 +43,21 @@ The guide tracks **76 benchmarks** across four packages — `core` (5: allocatio
 
 ## When to use these findings
 
-- **Planning a Go upgrade**: check whether your hot paths depend on changed stdlib areas (maps, JSON, binary, TLS, GC-small-objects). For JSON marshal-heavy services on Go 1.27, benchmark before/after; consider `encoding/json/v2` directly (`scripts/json-bench.sh` tests both on your toolchain).
+- **Planning a Go upgrade**: check whether your hot paths depend on changed stdlib areas (maps, JSON, binary, TLS, GC-small-objects). For JSON marshal-heavy services on Go 1.27, benchmark before/after; consider `encoding/json/v2` directly (`bash <skill-dir>/scripts/json-bench.sh` tests both on your toolchain).
 - **Arguing for an upgrade** (e.g. TLS handshake-heavy services for 1.25, map/GC-heavy workloads for 1.24/1.26).
 - **Not** for micro-tuning decisions: don't pin an old Go version based on one synthetic delta without measuring your own workload.
 
 ## Verify on your machine
 
 ```bash
-scripts/json-bench.sh                    # encoding/json v1 vs v2 (when available) Marshal/Unmarshal, small/medium payloads
-scripts/binsize.sh ./cmd/app             # unrelated but same skill: size impact of strip flags
+bash <skill-dir>/scripts/json-bench.sh                    # encoding/json v1 vs v2 (when available) Marshal/Unmarshal, small/medium payloads
+bash <skill-dir>/scripts/binsize.sh ./cmd/app             # unrelated but same skill: size impact of strip flags
 go version                               # note the toolchain
 ```
 
-- Run your own representative benchmarks before/after the upgrade (`go-perf-workflow/scripts/bench.sh -c old new`), plus a load test.
-- Full reproduction: `perf-tracking/` in this repo — `tools/install-tools.sh`, `tools/setup-go-versions.sh install 1.24.0`, `tools/collect_benchmarks.py 1.24 1.25 1.26 --progress`, `tools/benchexport` → `docs/03-version-tracking/data/<platform>/`. See `perf-tracking/README.md`.
-- Current data/visualization: the guide's interactive comparison tool (`docs/03-version-tracking/interactive.html`, `docs/03-version-tracking/data/<platform>/index.json`) — check it for newer releases/updated numbers beyond this snapshot.
+- Run your own representative benchmarks before/after the upgrade (`bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -c old new`), plus a load test.
+- Full reproduction, in a clone of the upstream guide repo: `perf-tracking/` — `tools/install-tools.sh`, `tools/setup-go-versions.sh install 1.24.0`, `tools/collect_benchmarks.py 1.24 1.25 1.26 --progress`, `tools/benchexport` → `docs/03-version-tracking/data/<platform>/`. See `perf-tracking/README.md`.
+- Current data/visualization: the upstream guide's interactive comparison tool (`docs/03-version-tracking/interactive.html`, `docs/03-version-tracking/data/<platform>/index.json`) — check it for newer releases/updated numbers beyond this snapshot.
 
 ## Caveats / pitfalls
 

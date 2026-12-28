@@ -50,8 +50,8 @@ func handleRequest(payload []byte) {
 
 ## Verify with tools
 
-- Benchmark: `go-perf-workflow/scripts/bench.sh` / `go test -run '^$' -bench BenchmarkWithPooling -benchmem ./...` — compare `ns/op`, `B/op`, `allocs/op` against the non-pooled version; use `-benchtime` and `-count` and `benchstat`.
-- Static check: `scripts/memory-check.sh pool ./...` → `staticcheck -checks SA6002 ./...` + `go vet -copylocks`.
+- Benchmark: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh` / `go test -run '^$' -bench BenchmarkWithPooling -benchmem ./...` — compare `ns/op`, `B/op`, `allocs/op` against the non-pooled version; use `-benchtime` and `-count` and `benchstat`.
+- Static check: `bash <skill-dir>/scripts/memory-check.sh pool ./...` → `staticcheck -checks SA6002 ./...` + `go vet -copylocks`.
 - Profiles: alloc_space profile should lose the site from `runtime.mallocgc` hot spots; heap `inuse_space` should not grow from pooled buffers retaining large capacities.
 - Run `go test -race ./...` for pooled state shared across handlers.
 

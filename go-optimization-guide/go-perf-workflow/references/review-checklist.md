@@ -60,3 +60,13 @@ These are places where the article text or sketch code is stale, incomplete, or 
 | quic-go limitations (no active connection migration) | Stated for quic-go v0.52.0 at the time of writing; check the current release notes. |
 | 10K-connections OS tuning numbers | Linux sysctls (`somaxconn`, port range, `tcp_tw_reuse`, `tcp_fin_timeout`) are examples and platform-specific; macOS lacks equivalents. Measure your host/container limits. |
 | Synthetic benchmark deltas in articles | Microbenchmarks on specific hardware/Go versions; re-measure for your version/platform. Go 1.27's JSON encode regression is one example of version-specific behavior (`go-build-and-versions`). |
+| `GODEBUG=netpoll=1` and `netpollWaitLatency` expose/tune the netpoller | Neither exists in the Go runtime; use `go tool trace`. |
+| `GODEBUG=netdns=2` logs DNS queries, slow responses and retries | It prints resolver selection only; time lookups in code (`httptrace`). |
+| `CurvePreferences: {CurveP256, X25519}` | Leave unset: an explicit list replaces the defaults and drops post-quantum hybrid key exchange. |
+| `syscall.SO_REUSEPORT` | Undefined on linux/amd64; use `golang.org/x/sys/unix`. |
+| Slices grow ~25% above 1024 elements (1024 → 1280) | The taper starts at 256; a `[]int` of cap 1024 grows to 1536. |
+| Connections are not reused unless the body is read to EOF | Go 1.27+ drains up to 256 KiB / 50 ms on `Close`; drain yourself for older toolchains. |
+| `NewRateLimiter(rate)` token bucket | Refills 1 token per second, so it sustains 1/s, not `rate`; use `golang.org/x/time/rate`. |
+| Pooling `[]byte` values in `sync.Pool` | Allocates on `Put` (SA6002); pool a pointer. |
+| Flush every 10 writes per connection | Never flushes the tail and stalls request/response clients; flush when no complete message is buffered. |
+| `readFrame` allocates the peer-supplied length | Reject lengths above a protocol maximum first. |

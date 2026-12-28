@@ -75,8 +75,8 @@ func (b *Batcher[T]) flushNow() { // call with b.mu held
 
 ## Verify with tools
 
-- Local demo: `scripts/io-bench.sh` runs the guide-style buffered/unbuffered and batched/unbatched file benchmarks.
-- In a real package: `go-perf-workflow/scripts/bench.sh -b Batched ./...`; check `ns/op`, `B/op`, `allocs/op` with `benchstat`; use `b.ReportAllocs()`.
+- Local demo: `bash <skill-dir>/scripts/io-bench.sh` runs the guide-style buffered/unbuffered and batched/unbatched file benchmarks.
+- In a real package: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b Batched ./...`; check `ns/op`, `B/op`, `allocs/op` with `benchstat`; use `b.ReportAllocs()`.
 - Under load: verify p50/p99 latency doesn't blow up (batching trades latency for throughput) and that a partial batch is flushed within the expected time; kill-test for loss window; check `-race` on the batcher and `goleak` for the ticker goroutine shutdown.
 
 ## Evidence from the guide

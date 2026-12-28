@@ -61,8 +61,8 @@ From the guide's long-lived-connections article: don't hand `buf[:n]` to another
 
 ## Verify with tools
 
-- Benchmark: `go-perf-workflow/scripts/bench.sh -b 'BenchmarkCopy|BenchmarkSlice' ./...`; use `-benchmem` (0 B/op and 0 allocs/op are the tell for slicing).
-- Profile: `go-perf-workflow/scripts/pprof-capture.sh allocs <url>` for `runtime.memmove` / allocation sites; CPU profile shows `syscall.syscall` (pread) vs `memmove` when comparing mmap approaches.
+- Benchmark: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'BenchmarkCopy|BenchmarkSlice' ./...`; use `-benchmem` (0 B/op and 0 allocs/op are the tell for slicing).
+- Profile: `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh allocs <url>` for `runtime.memmove` / allocation sites; CPU profile shows `syscall.syscall` (pread) vs `memmove` when comparing mmap approaches.
 - Benchmark setup for the mmap cases (from the guide): `go get golang.org/x/exp/mmap golang.org/x/sys/unix`, and create a 4 MB test file: `mkdir -p testdata && dd if=/dev/urandom of=./testdata/largefile.bin bs=1M count=4`.
 - Run `go test -race` when views cross goroutines; race detector catches the aliasing bugs zero-copy invites.
 

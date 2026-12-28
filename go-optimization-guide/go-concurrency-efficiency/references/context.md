@@ -91,11 +91,11 @@ id, _ := ctx.Value(requestIDKey).(string)
 
 - The guide's examples use plain string keys (`"requestID"`, `"rateLimited"`). **Caveat (skill note):** built-in types as keys are collision-prone; `staticcheck` flags this as **SA1029** ("should not use built-in type string as key for value; define your own type"). Use an unexported defined type and typed helper functions.
 - Values should be small, immutable, and scoped to the request; don't pass required dependencies through context.
-- For work that must outlive a request's cancellation while keeping its values, Go 1.21+ has `context.WithoutCancel(ctx)` followed by a bound timeout (this repo's `go-conventions` skill covers boundary conventions around gin contexts).
+- For work that must outlive a request's cancellation while keeping its values, Go 1.21+ has `context.WithoutCancel(ctx)` followed by a bound timeout.
 
 ## Verify with tools
 
-- `scripts/concurrency-check.sh static ./...` — runs `go vet -lostcancel` (discarded cancel funcs) and staticcheck `SA1029` (bad keys) + `SA1012` (nil context).
+- `bash <skill-dir>/scripts/concurrency-check.sh static ./...` — runs `go vet -lostcancel` (discarded cancel funcs) and staticcheck `SA1029` (bad keys) + `SA1012` (nil context).
 - `go test -race -count=1 ./...` — cancellation paths sharing state.
 - Tests: assert handlers return promptly when ctx is canceled (`context.WithCancel`, cancel after start); use `ctx.Err()` distinctions; watch `go.uber.org/goleak` for goroutines stuck after shutdown.
 - Live: goroutine profile `?debug=2` for leaked/stuck workers; pprof block profile for goroutines blocked on channels/locks.
@@ -105,6 +105,6 @@ id, _ := ctx.Value(requestIDKey).(string)
 
 - **Caveat (skill note):** `context.WithValue` and `WithTimeout` allocate a child context/timer; `defer cancel()` releases timer resources and stops propagation — forgetting it leaks until the parent/deadline expires.
 - **Caveat (skill note):** `WithCancel`/`WithTimeout` should be called in the function that also defers cancel; returning a context without its cancel function is a common leak (vet `lostcancel`).
-- **Caveat (skill note):** a deadline more than N levels up may already be exceeded; derived timeouts should be shorter than the parent's remaining budget. Check `ctx.Deadline()` when composing.
-- **Caveat (skill note):** redirecting `context.Background()` in library/helper code breaks cancellation; accept a context parameter instead (the standard library naming is `ctx context.Context` first).
+- **Caveat (skill note):** a parent's deadline may already be nearly or fully spent, and a child cannot extend it. Check `ctx.Deadline()` when composing timeouts.
+- **Caveat (skill note):** replacing the caller's context with `context.Background()` in library/helper code breaks cancellation; accept a `ctx context.Context` first parameter instead.
 - Closing a connection from `ctx.Done()` (guide's long-lived-connections pattern) unblocks reads that don't natively support contexts — on Go 1.21+ `context.AfterFunc(ctx, func() { conn.Close() })` is a cleaner version (skill note).

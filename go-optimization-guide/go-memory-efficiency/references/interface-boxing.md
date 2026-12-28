@@ -54,8 +54,8 @@ for i := range tasks {
 
 ## Verify with tools
 
-- Benchmark with allocation reporting: `go-perf-workflow/scripts/bench.sh -b 'BenchmarkBoxed|BenchmarkPointer' ./...` (or `go test -run '^$' -bench . -benchmem -count=5`), compare with `benchstat`.
-- Profile: capture allocs with `go-perf-workflow/scripts/pprof-capture.sh allocs http://localhost:6060`, look for `runtime.convT2E` / `runtime.convT64` / `runtime.convTstring` at the top of `alloc_space`; `-gcflags=-m` shows `moved to heap` / `escapes to heap` at the conversion.
+- Benchmark with allocation reporting: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'BenchmarkBoxed|BenchmarkPointer' ./...` (or `go test -run '^$' -bench . -benchmem -count=5`), compare with `benchstat`.
+- Profile: capture allocs with `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh allocs http://localhost:6060`, look for `runtime.convT2E` / `runtime.convT64` / `runtime.convTstring` at the top of `alloc_space`; `-gcflags=-m` shows `moved to heap` / `escapes to heap` at the conversion.
 - Check the real downstream behaviour: both value and pointer boxing allocate when the value escapes; the win is smaller copies and fewer bytes moved, not always zero allocations.
 
 ## Evidence from the guide

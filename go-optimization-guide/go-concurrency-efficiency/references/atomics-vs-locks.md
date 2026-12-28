@@ -74,9 +74,9 @@ For exactly-once setup prefer `sync.Once` / `sync.OnceValue` (`lazy-init.md`), n
 
 ## Verify with tools
 
-- `scripts/concurrency-check.sh static ./...` → `go vet -atomic` catches common mistakes (e.g. `x = atomic.AddInt64(&x, 1)` "direct assignment to atomic value"), `govet copylocks` catches copied atomics/locks.
+- `bash <skill-dir>/scripts/concurrency-check.sh static ./...` → `go vet -atomic` catches common mistakes (e.g. `x = atomic.AddInt64(&x, 1)` "direct assignment to atomic value"), `govet copylocks` catches copied atomics/locks.
 - `go test -race -count=1 ./...` — non-negotiable; atomics done wrong show up as races (e.g. non-atomic read of an atomically written variable, `lastOpen` style fields).
-- Benchmark under contention: `go-perf-workflow/scripts/bench.sh -p 1,$(nproc 2>/dev/null || sysctl -n hw.ncpu) -b 'Atomic|Mutex' ./...`; parallel benchmarks with `b.RunParallel`.
+- Benchmark under contention: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -p 1,$(nproc 2>/dev/null || sysctl -n hw.ncpu) -b 'Atomic|Mutex' ./...`; parallel benchmarks with `b.RunParallel`.
 - Look for **false sharing**: two atomics written by different goroutines on the same cache line can be slower than expected (`go-memory-efficiency/references/struct-alignment.md`).
 
 ## Evidence from the guide

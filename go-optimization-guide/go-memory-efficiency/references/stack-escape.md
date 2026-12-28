@@ -59,9 +59,9 @@ func printUser(u User) { fmt.Println(u.Name) }
 
 ## Verify with tools
 
-- `scripts/memory-check.sh escape ./...` — runs `go build -gcflags=-m` and filters to escape/heap lines; add `--detail` for `-m=2`. Or run the commands above directly.
-- Benchmark allocations at the changed site: `go-perf-workflow/scripts/bench.sh -b 'BenchmarkStack|BenchmarkHeap' ./...`; `-benchmem` shows `B/op` and `allocs/op`.
-- `go-perf-workflow/scripts/pprof-capture.sh allocs <url>` — alloc_space shows whether the site moved out of the top allocation list.
+- `bash <skill-dir>/scripts/memory-check.sh escape ./...` — runs `go build -gcflags=-m` and filters to escape/heap lines; add `--detail` for `-m=2`. Or run the commands above directly.
+- Benchmark allocations at the changed site: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'BenchmarkStack|BenchmarkHeap' ./...`; `-benchmem` shows `B/op` and `allocs/op`.
+- `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh allocs <url>` — alloc_space shows whether the site moved out of the top allocation list.
 - **Beware benchmark harness effects** (the guide's own example): `BenchmarkStackAlloc` 0.2604 ns, 0 B, 0 allocs vs `BenchmarkHeapAlloc` 0.2692 ns, 0 B, 0 allocs — because the pointer returned in the benchmark never escapes in a meaningful way, so the compiler kept it on the stack. The forced escape (`sink = d` global) shows the real cost: 10.55 ns, 24 B, 1 alloc — roughly 40× slower per call.
 
 ## Evidence from the guide

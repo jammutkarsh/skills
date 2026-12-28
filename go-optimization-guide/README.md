@@ -17,7 +17,7 @@ Snapshot: derived from guide commit `e2e3eec` (Go 1.24–1.27 data), skills writ
 | `go-network-performance` | `net/http` & `net.Conn` tuning, connection lifecycle, 10K+ connections, `GOMAXPROCS`/scheduler, resilience (backpressure, load shedding, circuit breakers, graceful degradation), long-lived connection leaks, TCP/HTTP2/gRPC/QUIC, socket options, DNS, TLS, connection observability | 7 references |
 | `go-build-and-versions` | Compiler/linker flags, static builds, `-X` injection; Go 1.24–1.27 version performance findings (including the Go 1.27 `encoding/json` encode regression) | 2 references |
 
-Each skill directory is self-contained (SKILL.md + `references/` + `scripts/`) and can be installed independently.
+Each skill directory holds a SKILL.md, `references/` and `scripts/`. Install all six: they call each other's scripts and references through sibling paths.
 
 ### How the condition discipline works
 
@@ -46,7 +46,7 @@ Recorded in `go-perf-workflow/references/review-checklist.md` ("Accuracy notes")
 ```
 go-optimization-guide/
 ├── README.md
-├── evals/evals.json
+├── evals/{evals.json,run.py}
 ├── go-perf-workflow/{SKILL.md,references/{benchmarking,profiling,review-checklist}.md,scripts/{bench.sh,pprof-capture.sh}}
 ├── go-memory-efficiency/{SKILL.md,references/{object-pooling,memory-preallocation,struct-alignment,interface-boxing,zero-copy,gc-tuning,stack-escape}.md,scripts/memory-check.sh}
 ├── go-concurrency-efficiency/{SKILL.md,references/{worker-pools,atomics-vs-locks,lazy-init,immutable-sharing,context}.md,scripts/{concurrency-check.sh,sched-trace.sh}}
@@ -57,7 +57,7 @@ go-optimization-guide/
 
 ## Scripts (what the agent runs)
 
-All scripts are bash, print usage with `-h`, and are safe to run from the skill directory.
+All scripts are bash. Run them from your Go project root as `bash <skill-dir>/scripts/x.sh ./...`, where `<skill-dir>` is the installed skill directory; from the skill directory itself, `./...` does not resolve to your module.
 
 | Script | What it does | Tools / auto-install |
 |---|---|---|
@@ -68,7 +68,7 @@ All scripts are bash, print usage with `-h`, and are safe to run from the skill 
 | `go-concurrency-efficiency/scripts/sched-trace.sh` | runs a command with `GODEBUG=schedtrace=1000,scheddetail=1` | bundled Go |
 | `go-io-efficiency/scripts/io-bench.sh` | local demo benchmarks: unbuffered vs `bufio.Writer` 10k file writes; unbatched vs batched writes | bundled Go (temp module, cleaned up) |
 | `go-network-performance/scripts/loadtest.sh` | constant-rate HTTP load test with first available tool (`vegeta` → `wrk` → `k6`), prints install hints otherwise | external tools, optional |
-| `go-network-performance/scripts/net-debug.sh` | runs a command with `GODEBUG=netdns=2,netpoll=1` | bundled Go |
+| `go-network-performance/scripts/net-debug.sh` | runs a command with `GODEBUG=netdns=2` (which DNS resolver is used) | bundled Go |
 | `go-build-and-versions/scripts/binsize.sh` | builds a main package default vs `-ldflags="-s -w"`, reports size/delta | bundled Go |
 | `go-build-and-versions/scripts/json-bench.sh` | benchmarks `encoding/json` v1 and (if available) v2 Marshal/Unmarshal for small/medium payloads | bundled Go (temp module) |
 
@@ -78,13 +78,13 @@ All scripts are bash, print usage with `-h`, and are safe to run from the skill 
 
 ## Evals
 
-`evals/evals.json` contains 14 realistic prompts across the six skills (workflow 1, memory 4, concurrency 3, I/O 1, networking 3, builds/versions 2) with expected outputs and objective assertions, e.g.:
+`evals/evals.json` has 14 prompts across the six skills, each with an expected output and assertions. Run them with:
 
-- a "review this Go service for perf" prompt that must **not** prescribe patterns without evidence (gate);
-- code-level prompts that should trigger `memory-check.sh alignment` / `prealloc` / `concurrency-check.sh` and cite the guide's conditions;
-- golden-answer checks for the corrections above (TLS no-op fields, TCP_NODELAY default, HTTP client sharing, Go 1.27 JSON regression, `-ldflags="-s -w"` being size-only).
+```bash
+python3 go-optimization-guide/evals/run.py            # --only 3,11 for a subset, --model to change model
+```
 
-They can be run as with-skill/without-skill vs the baseline using the skill-creator workflow, or as spot checks by running the referenced script against a fixture and comparing the agent's answer with the assertions.
+The runner copies these six skills into a temporary plugin and runs each prompt through `claude -p` with Bash, Edit, Write and Agent disallowed. It reports which skill was invoked, saves every answer, and runs four should-not-trigger prompts. It does not grade answers: read them against the assertions. It uses your Claude account, and your own user-level skills stay loaded as competitors.
 
 ## Install
 

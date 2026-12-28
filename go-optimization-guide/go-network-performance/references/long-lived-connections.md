@@ -36,11 +36,13 @@ If `ReadMessage()` blocks indefinitely after a network interruption, or `process
 `sync.Pool` + I/O is safe only if you copy the active bytes before handing a slice to code that may retain it:
 
 ```go
-var bufferPool = sync.Pool{New: func() any { return make([]byte, 4096) }}
+// Pool a pointer: putting a []byte value allocates (staticcheck SA6002).
+var bufferPool = sync.Pool{New: func() any { b := make([]byte, 4096); return &b }}
 
 func handle(conn net.Conn) {
-    buf := bufferPool.Get().([]byte)
-    defer bufferPool.Put(buf)
+    bp := bufferPool.Get().(*[]byte)
+    defer bufferPool.Put(bp)
+    buf := *bp
 
     for {
         n, err := conn.Read(buf)
@@ -116,29 +118,17 @@ Go 1.21+ alternative (skill note): `stop := context.AfterFunc(ctx, func() { conn
 
 When input arrives faster than it can be processed/sent downstream, bound it rather than accumulating memory.
 
-- **Rate limiting / queuing (token bucket)** — per connection or global, to match downstream capacity; `Acquire()` blocks when tokens exhausted, applying backpressure. (Or `golang.org/x/time/rate` — skill note; the guide shows a channel-based token bucket.)
+- **Rate limiting (token bucket)**: per connection or shared, to match downstream capacity. Use `golang.org/x/time/rate`; `Wait` blocks when tokens run out, which applies backpressure.
 
   ```go
-  type RateLimiter struct{ tokens chan struct{} }
-
-  func NewRateLimiter(rate int) *RateLimiter {
-      rl := &RateLimiter{tokens: make(chan struct{}, rate)}
-      for i := 0; i < rate; i++ { rl.tokens <- struct{}{} }
-      go func() {
-          ticker := time.NewTicker(time.Second)
-          for range ticker.C {
-              select {
-              case rl.tokens <- struct{}{}:
-              default:
-              }
-          }
-      }()
-      return rl
+  lim := rate.NewLimiter(100, 100) // 100 events/s, burst 100
+  for {
+      if err := lim.Wait(ctx); err != nil {
+          return err
+      }
+      // read/process/send
   }
-  func (rl *RateLimiter) Acquire() { <-rl.tokens }
   ```
-
-  **Note (skill note):** the guide's limiter ticker goroutine runs forever and has no stop; for per-connection limiters that is a goroutine leak — stop the ticker on close or use one shared limiter.
 
 - **Flow control via TCP** — flush small frames (`bufio.Writer.Flush()` after each framed write) and let the TCP stack block writers when the peer is slow, instead of buffering unbounded user-space queues:
 
@@ -155,7 +145,7 @@ When input arrives faster than it can be processed/sent downstream, bound it rat
 
 ## Verify with tools
 
-- **Heap profile** (`inuse_space`): `go-perf-workflow/scripts/pprof-capture.sh heap http://localhost:6060` — find what is still retained (handlers, pooled buffers, queues). Compare before/after a soak test with slow clients. `alloc_space` for churn.
+- **Heap profile** (`inuse_space`): `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh heap http://localhost:6060` — find what is still retained (handlers, pooled buffers, queues). Compare before/after a soak test with slow clients. `alloc_space` for churn.
 - **Goroutine profile** `?debug=2` — look for blocked `Read`/`Write`/channel ops growing over time; `goleak` in tests.
 - **Execution trace** (`go tool trace`) under long-lived load — blocking, scheduler, GC.
 - Load test with slow readers (`tcpkali`, custom client that stops reading) and verify write deadlines/queue bounds work; `go test -race` for closures/copy paths.
@@ -167,4 +157,4 @@ When input arrives faster than it can be processed/sent downstream, bound it rat
 - **Caveat (skill note):** closing a connection from a cancellation goroutine while another goroutine writes is safe for `net.Conn` (Close unblocks I/O) but make sure your code handles errors from the unblocked call cleanly and doesn't double-close.
 - **Caveat (skill note):** copy-out is the safe fix when slices cross goroutines/queues; if the consumer is synchronous and finishes before the next Read, zero-copy `buf[:n]` is fine and faster. Decide by ownership window; `-race`/tests won't always catch stale-buffer reuse.
 - **Caveat (skill note):** `context.WithTimeout` per operation vs per connection: choose per-operation deadlines for idle detection and a connection/context-level deadline for overall lifetime.
-- Every ticker (`time.NewTicker`) and limiter goroutine must be stopped/cleaned up on connection close; otherwise each connection leaks timers/goroutines.
+- Stop every ticker (`time.NewTicker`) and end per-connection goroutines on close.

@@ -49,7 +49,7 @@ Metric names the guide suggests (examples following Prometheus conventions): `co
 
 - Test with a fault-injecting proxy or `iptables`/`tc` delays, blackholed ports, slow DNS; check spans surface the right phase and per-phase timeouts fire.
 - Watch overhead: compare load-test p99/CPU with instrumentation on vs off; use sampling under high QPS.
-- Use pprof under load (`go-perf-workflow/scripts/pprof-capture.sh cpu`), `go tool trace`, `GODEBUG=netdns=2`, and connection state hooks (`http.Server.ConnState`, `ConnContext`) for deeper per-connection debugging without permanent logging.
+- Use pprof under load (`bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh cpu <url>`), `go tool trace`, `GODEBUG=netdns=2`, and connection state hooks (`http.Server.ConnState`, `ConnContext`) for deeper per-connection debugging without permanent logging.
 - Keep per-connection buffered/correlated events bounded; export spans/metrics asynchronously (OTel batch exporter) — don't block the request path on logging I/O.
 
 ## Caveats / pitfalls

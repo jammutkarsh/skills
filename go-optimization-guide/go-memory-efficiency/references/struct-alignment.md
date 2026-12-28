@@ -30,7 +30,7 @@ This section is a skill note beyond the guide, whose guidance above is "Always a
 
 ## How
 
-Typical alignment sizes on 64-bit: pointers, `string`, slices, interfaces, `int64`/`float64`/`uint64`, `complex64` → 8 bytes; `complex128` → 16; `int32`/`uint32` → 4; `int16`/`uint16` → 2; `bool`/`byte`/`int8` → 1.
+Alignment on 64-bit: pointers, `string`, slices, interfaces, `int64`/`uint64`/`float64`, `complex128` → 8 bytes; `int32`/`uint32`/`float32`/`complex64` → 4; `int16`/`uint16` → 2; `bool`/`byte`/`int8` → 1. Sizes differ from alignment (`string`/interface 16 bytes, slice 24).
 
 ```go
 type PoorlyAligned struct { // 24 bytes on 64-bit (padding between fields)
@@ -66,8 +66,8 @@ type SharedCounterGood struct {
 ## Verify with tools
 
 ```bash
-scripts/memory-check.sh alignment ./...          # fieldalignment (check-only, read-only)
-scripts/memory-check.sh alignment -fix ./...     # betteralign -apply (rewrites fields, preserves comments)
+bash <skill-dir>/scripts/memory-check.sh alignment ./...          # fieldalignment (check-only, read-only)
+bash <skill-dir>/scripts/memory-check.sh alignment -fix ./...     # betteralign -apply (rewrites fields, preserves comments)
 ```
 
 Manual equivalents:
@@ -79,7 +79,7 @@ betteralign ./...               # drop-in replacement; also reports GC pointer-b
 betteralign -apply -diff ./...  # preview rewrite as diff
 ```
 
-After any rewrite: `go build ./... && go test ./...` (betteralign's help says "Build and test after rewriting"), run `-race` if any concurrent fields were padded. Benchmark the memory-sensitive case (`go-perf-workflow/scripts/bench.sh`) rather than trusting the analyzer alone.
+After any rewrite: `go build ./... && go test ./...` (betteralign's help says "Build and test after rewriting"), run `-race` if any concurrent fields were padded. Benchmark the memory-sensitive case (`bash <skill-dir>/../go-perf-workflow/scripts/bench.sh`) rather than trusting the analyzer alone.
 
 ## Evidence from the guide
 

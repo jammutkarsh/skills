@@ -6,11 +6,11 @@
 #   bench.sh -c <old.txt> <new.txt>       # compare two saved raw runs with benchstat
 #
 # Examples:
-#   scripts/bench.sh ./pkg                              # all benchmarks, 5 runs
-#   scripts/bench.sh -b 'BenchmarkAppend' -n 8 ./pkg
-#   scripts/bench.sh -o /tmp/old.txt ./pkg
-#   scripts/bench.sh -p 1,8 ./pkg                       # run with -cpu=1,8
-#   scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
+#   bash <skill-dir>/scripts/bench.sh ./pkg                              # all benchmarks, 5 runs
+#   bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 8 ./pkg
+#   bash <skill-dir>/scripts/bench.sh -o /tmp/old.txt ./pkg
+#   bash <skill-dir>/scripts/bench.sh -p 1,8 ./pkg                       # run with -cpu=1,8
+#   bash <skill-dir>/scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
 #
 # benchstat is installed on demand into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/bin}.
 # Set GOPERF_NO_INSTALL=1 to forbid auto-install.

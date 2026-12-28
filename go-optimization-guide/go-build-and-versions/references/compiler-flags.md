@@ -1,6 +1,6 @@
 # Compiler and linker flags for Go
 
-Source: `docs/01-common-patterns/comp-flags.md`.
+Source (upstream guide repo): `docs/01-common-patterns/comp-flags.md`.
 
 Go exposes fewer knobs than C/Rust, but `cmd/compile` and `cmd/link` have practical flags for binary size, portability, debugging, static builds and build metadata.
 
@@ -45,7 +45,7 @@ Static build with libcurl via CGO (guide example): `#cgo LDFLAGS: -lcurl` + the 
 
 ## Verify with tools
 
-- Size: `scripts/binsize.sh [package]` (builds default vs `-s -w` and prints sizes/delta); or `go build -o /tmp/app . && ls -lh /tmp/app`; `du -h`.
+- Size: `bash <skill-dir>/scripts/binsize.sh [package]` (builds default vs `-s -w` and prints sizes/delta); or `go build -o /tmp/app . && ls -lh /tmp/app`; `du -h`.
 - Symbols: `go tool nm /tmp/app | head` (symbol table present without `-s`), `file /tmp/app` ("not stripped" vs "stripped"), `go version -m /tmp/app` (module/build info).
 - Linking: `ldd /tmp/app` — dynamically linked shows `libc.so.6`/loader; pure-Go static prints `not a dynamic executable` (the guide's DNS article shows this contrast for cgo vs pure-Go builds).
 - Debuggability: try `dlv exec` and `go tool pprof` on a stripped build before shipping it; confirm symbolization you rely on.

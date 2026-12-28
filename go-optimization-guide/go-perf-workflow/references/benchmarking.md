@@ -1,6 +1,6 @@
 # Benchmarking and load testing (evidence before optimization)
 
-Source articles: `docs/02-networking/bench-and-load.md`, `docs/blog/posts/goperf-measurements.md`, `docs/03-version-tracking/index.md`.
+Source articles (upstream guide repo): `docs/02-networking/bench-and-load.md`, `docs/blog/posts/goperf-measurements.md`, `docs/03-version-tracking/index.md`.
 
 ## When to benchmark / load test
 
@@ -18,7 +18,7 @@ Do not cite a single benchmark run as proof: one run "means little in isolation"
 - Run repeats (`-count=5` or more) and compare distributions, not one number. Use `benchstat` (`golang.org/x/perf/cmd/benchstat`) for mean/± delta.
 - Watch for measurement artefacts:
   - **Dead-code elimination**: assign results to a package-level sink or return them; don't benchmark a value the compiler can drop.
-  - **Harness escapes**: the stack-allocation article shows `BenchmarkHeapAlloc` allocating 0 B/op because the returned pointer never escapes in that harness; force a real escape (global sink) to measure the heap path (`docs/01-common-patterns/src/stack-alloc_test.go`).
+  - **Harness escapes**: the stack-allocation article shows `BenchmarkHeapAlloc` allocating 0 B/op because the returned pointer never escapes in that harness; force a real escape (global sink) to measure the heap path (upstream guide repo: `docs/01-common-patterns/src/stack-alloc_test.go`).
   - **Warm-up effects**: pools, maps and buffers grow on first use; amortize or reset properly.
   - **Sub-benchmarks** for sizes: throughput is non-linear in payload size (`b.Run("64KB", ...)` etc.).
 - Pin the comparison: same machine, same Go version, no concurrent heavy jobs, same `-cpu`/`-benchtime`. Use `go test -bench` with the pattern and package rather than whole-repo runs.
@@ -44,9 +44,9 @@ benchstat -alpha 0.05 old.txt new.txt
 Or use the bundled helper:
 
 ```bash
-scripts/bench.sh -b 'BenchmarkAppend' -n 5 -o /tmp/old.txt ./mypkg
-scripts/bench.sh -b 'BenchmarkAppend' -n 5 -o /tmp/new.txt ./mypkg
-scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
+bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 5 -o /tmp/old.txt ./mypkg
+bash <skill-dir>/scripts/bench.sh -b 'BenchmarkAppend' -n 5 -o /tmp/new.txt ./mypkg
+bash <skill-dir>/scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
 ```
 
 ## The guide's measurement methodology (what makes a number trustworthy)
@@ -56,7 +56,7 @@ From `goperf-measurements.md` / `03-version-tracking`:
 - **Hardware controls**: EC2 `c6i.xlarge` (Intel Ice Lake, amd64) and `c7g.xlarge` (Graviton3, arm64); macOS arm64 collected locally on Apple Silicon. Linux runs: CPU governor locked to `performance`, Turbo Boost disabled, deep C-states disabled, page cache dropped, benchmark pinned to cores 2–3 via `taskset`; pre-run check on load average (< 2.0), CPU temperature (< 75 °C), available memory (> 1 GB).
 - **Runs**: 3 warm-up iterations discarded; 20 iterations × 3 s benchtime per benchmark; mean, stddev, CV computed; anything with CV > 15% is re-run with 30 iterations (up to twice) and still recorded as unstable if it stays noisy.
 - **Limits**: synthetic, isolated, `GOMAXPROCS=4`, loopback networking, Intel-only amd64. Production has different GC pressure, payload sizes, concurrency and hardware.
-- **Reproduce it yourself**: `perf-tracking/` in this repo (`perf-tracking/README.md`, `tools/collect_benchmarks.py`, `tools/benchexport`) collects and exports the data. Use it if you need version-specific numbers for your platform.
+- **Reproduce it yourself**: `perf-tracking/` in the upstream guide repo (`perf-tracking/README.md`, `tools/collect_benchmarks.py`, `tools/benchexport`) collects and exports the data. Use it if you need version-specific numbers for your platform.
 
 ## Load testing networked Go apps
 
@@ -68,7 +68,7 @@ Use load tests for the macro view; microbenchmarks do not show connection handli
 | `wrk` | max-throughput stress | Lua | medium | Exploring upper-bound throughput, raw fast load, profiling at high concurrency (e.g. 10k connections) |
 | `k6` | scenario-based simulation | JavaScript | high (VU metrics, thresholds, dashboards) | Modelling real user flows (login → API call → wait → logout), CI/CD performance tests, thresholds/pacing |
 
-The guide's demo app for these tests exposes `/fast`, `/slow`, `/gc` and `net/http/pprof` on `localhost:6060` (`docs/02-networking/src/net-app.go`).
+The guide's demo app for these tests exposes `/fast`, `/slow`, `/gc` and `net/http/pprof` on `localhost:6060` (upstream guide repo: `docs/02-networking/src/net-app.go`).
 
 ```bash
 # vegeta — constant rate, percentiles, histogram
@@ -104,5 +104,5 @@ Read: mean alone hides tail latency — look at p95/p99/max and status codes/err
 
 ## Tool cache / scripts
 
-- `scripts/bench.sh` installs `benchstat` on demand into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/bin` when missing (`GOPERF_NO_INSTALL=1` disables that).
-- Load testers (`vegeta`, `wrk`, `k6`) are external binaries; install with the commands above or use `go-network-performance/scripts/loadtest.sh` which picks whichever is available.
+- `bash <skill-dir>/scripts/bench.sh` installs `benchstat` on demand into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/bin` when missing (`GOPERF_NO_INSTALL=1` disables that).
+- Load testers (`vegeta`, `wrk`, `k6`) are external binaries; install with the commands above or use `bash <skill-dir>/../go-network-performance/scripts/loadtest.sh` which picks whichever is available.

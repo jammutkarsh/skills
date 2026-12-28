@@ -47,7 +47,7 @@ for i := 0; i < 10000; i++ {
 users := make([]User, 0, 1000)
 ```
 
-- **Slice growth:** Go doubles capacity while small, then slows to roughly **25% growth above ~1024 elements** (e.g. 1024 → 1280). That is why a known large size benefits most from preallocation.
+- **Slice growth:** capacity doubles up to 256 elements, then the factor tapers toward 1.25x (appending to a full `[]int` of cap 1024 gives 1536). Exact caps depend on element size and Go version; preallocate a known large size instead of relying on them.
 - **Capacity hint for maps:** avoids rehashing/resizing during insertion; it is a hint, not a limit.
 - **Estimate close, not max:** preallocating `n` when only `n/4` elements are used wastes memory. The C++-habits blog preallocated a monotonic stack with capacity `n/4` instead of letting `append` grow: it cut allocations from 15 to 2 but used **more** memory (1,007,620 vs 862,847 B/op) and was no faster (175,021 vs 174,419 ns); capacity `n` was worse still.
 - **`cap` is not a limit:** appending beyond capacity reallocates as usual. `make([]T, 0, n)` has length 0.
@@ -56,9 +56,9 @@ users := make([]User, 0, 1000)
 
 ## Verify with tools
 
-- `scripts/memory-check.sh prealloc ./...` → runs `prealloc -forloops` (pinned to a build compatible with current Go): reports slice declarations in loops that could be preallocated. Review each finding against the guide's conditions (is the bound known? is over-allocation likely?).
+- `bash <skill-dir>/scripts/memory-check.sh prealloc ./...` → runs `prealloc -forloops` (pinned to a build compatible with current Go): reports slice declarations in loops that could be preallocated. Review each finding against the guide's conditions (is the bound known? is over-allocation likely?).
 - `makezero` (optional; `go install github.com/ashanbrown/makezero@latest`) flags the buggy variant: a slice made with non-zero length then appended to (`make([]T, n)` + `append` → leading zero elements). Flagged in golangci-lint too.
-- Benchmark: `go-perf-workflow/scripts/bench.sh -b BenchmarkAppend ./...`; compare `ns/op`, `B/op`, `allocs/op`; test the selected capacity against the actual workload size.
+- Benchmark: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b BenchmarkAppend ./...`; compare `ns/op`, `B/op`, `allocs/op`; test the selected capacity against the actual workload size.
 
 ## Evidence from the guide
 

@@ -80,8 +80,8 @@ Rebuilding everything per change stops scaling at some size. The guide's options
 
 ## Verify with tools
 
-- `go test -race ./...` — required for all shared-snapshot code (`scripts/concurrency-check.sh race`).
-- Benchmark vs an `sync.RWMutex` version if the read path is hot: `go-perf-workflow/scripts/bench.sh`; the guide does not provide a generic immutable-data benchmark and points to the atomics article's benchmark comparing `atomic.Value` with `RWMutex` under concurrent reads (`references/atomics-vs-locks.md`).
+- `go test -race ./...` — required for all shared-snapshot code (`bash <skill-dir>/scripts/concurrency-check.sh race`).
+- Benchmark vs an `sync.RWMutex` version if the read path is hot: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh`; the guide does not provide a generic immutable-data benchmark and points to the atomics article's benchmark comparing `atomic.Value` with `RWMutex` under concurrent reads (`references/atomics-vs-locks.md`).
 - Correctness tests: concurrent readers + writer swapping snapshots under `-race`; verify readers never observe partially updated maps.
 - Memory profile (`inuse_space`) after many reloads: old snapshots are freed once readers release them; if heap grows, check for accidental retained references.
 

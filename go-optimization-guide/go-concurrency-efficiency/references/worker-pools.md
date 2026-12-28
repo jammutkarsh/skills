@@ -26,7 +26,7 @@ Use a goroutine worker pool when:
 - **CPU-bound tasks** (hashing, math, serialization): workers ≈ `runtime.NumCPU()` or `runtime.GOMAXPROCS(0)`, or slightly less. Matches cores without contention.
 - **I/O-bound tasks** (network, disk, DB): pool can be larger than cores because workers block, but size it to the downstream capacity (DB connections, rate limits), not infinity.
 - **Too many workers hurts:** scheduler contention (more runnable goroutines than Ps), context switching, memory (each goroutine holds a stack), cache thrashing → higher latency, GC activity, lower throughput.
-- Measure: `go-perf-workflow/scripts/bench.sh -p 1,$(nproc 2>/dev/null || sysctl -n hw.ncpu)` and load tests; watch `GODEBUG=schedtrace=1000`.
+- Measure: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -p 1,$(nproc 2>/dev/null || sysctl -n hw.ncpu)` and load tests; watch `GODEBUG=schedtrace=1000`.
 
 ## How
 
@@ -60,15 +60,15 @@ Production notes:
 - **Buffer the results channel** (or drain concurrently). If workers send results and the producer waits for all sends before reading, unbuffered channels deadlock once all workers block sending.
 - **`errgroup` is the usual real-world choice** (the guide's 10K-connections article notes you will most likely use `errgroup`): `g, ctx := errgroup.WithContext(ctx); g.SetLimit(n)` (Go 1.20+ / current `x/sync`) then `g.Go(func() error { ... })`; `g.Wait()`. Cancel on first error via `ctx`.
 - `semaphore.Weighted` (`golang.org/x/sync/semaphore`) when tasks are spawned elsewhere and you only need a concurrency cap (e.g. per-connection handlers, like the 10K connections `connLimiter := make(chan struct{}, 10000)` example).
-- **`wg.Add(1)` before `go func`**, never inside the goroutine (`go vet` atomic; staticcheck SA2000).
+- **`wg.Add(1)` before `go func`**, never inside the goroutine. `go vet` `waitgroup` (Go 1.25+) and staticcheck SA2000 catch it; `concurrency-check.sh static` runs SA2000.
 - **No in-flight request should block forever**: give tasks a context with deadline; workers `select` on `ctx.Done()` (see `context.md`).
 - **Panics in a worker** take down the process unless recovered; decide policy explicitly (`errgroup` propagates panics unless recovered).
 - **Long-lived workers should block on channels/select**, not poll in tight loops.
 
 ## Verify with tools
 
-- Benchmark: `go-perf-workflow/scripts/bench.sh -b 'BenchmarkWorkerPool|BenchmarkUnbounded' ./...` (in the guide the benchmark compares unbounded goroutines vs a pool on a CPU-bound hash).
-- `go test -race ./...` — always; use `scripts/concurrency-check.sh race`.
+- Benchmark: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'BenchmarkWorkerPool|BenchmarkUnbounded' ./...` (in the guide the benchmark compares unbounded goroutines vs a pool on a CPU-bound hash).
+- `go test -race ./...` — always; use `bash <skill-dir>/scripts/concurrency-check.sh race`.
 - Leak check: `go.uber.org/goleak` in `TestMain` catches workers left running after shutdown.
 - Trace: `runtime/trace` / `go tool trace` or `GODEBUG=schedtrace=1000,scheddetail=1` to see run queue sizes, spinning threads and syscall blocking under load.
 - Load test the real service (`vegeta`/`wrk`) — the pool's benefit usually appears as lower peak memory and steadier p99.

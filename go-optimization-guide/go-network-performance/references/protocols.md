@@ -26,10 +26,15 @@ func writeFrame(conn net.Conn, payload []byte) error {
     return err
 }
 
+const maxFrame = 1 << 20 // set per protocol
+
 func readFrame(conn net.Conn) ([]byte, error) {
     lenBuf := make([]byte, 4)
     if _, err := io.ReadFull(conn, lenBuf); err != nil { return nil, err }
     frameLen := binary.BigEndian.Uint32(lenBuf)
+    if frameLen > maxFrame { // the peer controls this value
+        return nil, fmt.Errorf("frame of %d bytes exceeds %d", frameLen, maxFrame)
+    }
     payload := make([]byte, frameLen)
     if _, err := io.ReadFull(conn, payload); err != nil { return nil, err }
     return payload, nil
@@ -38,7 +43,7 @@ func readFrame(conn net.Conn) ([]byte, error) {
 
 Other framing options: delimiter-based (`\n`, `\0`; simple but fragile if delimiter appears in payload), fixed-size (simple allocation, only for fixed messages), self-describing (Protobuf/ASN.1 embedded length/type — richer but more parsing/schema).
 
-**Costs / when not to use raw TCP:** no built-in concurrency management, request multiplexing (one message in flight per connection unless you build coordination — clients open multiple connections for parallelism), flow control (no backpressure signal → fast sender can overwhelm slow receiver's memory) or structured metadata (types, compression flags, trace context — embed yourself); errors are ad hoc (malformed frames/lengths → resets/inconsistent state). Manageable only when both ends are fully controlled and well understood; in broader production contexts with multiple teams/evolving requirements/untrusted clients the risk is significant. Requires strict validation of lengths (skill note: bound `frameLen` before allocating to avoid memory DoS).
+**Costs / when not to use raw TCP:** no built-in concurrency management, request multiplexing (one message in flight per connection unless you build coordination — clients open multiple connections for parallelism), flow control (no backpressure signal → fast sender can overwhelm slow receiver's memory) or structured metadata (types, compression flags, trace context — embed yourself); errors are ad hoc (malformed frames/lengths → resets/inconsistent state). Manageable only when both ends are fully controlled and well understood; in broader production contexts with multiple teams/evolving requirements/untrusted clients the risk is significant. Requires strict validation of lengths.
 
 Performance: lowest latency (minimal overhead), excellent throughput, very low CPU/memory overhead.
 
@@ -84,13 +89,16 @@ Key properties from the guide:
   **0-RTT warning:** early data can be replayed by an attacker; restrict 0-RTT to idempotent operations/trusted clients (or application-level replay protection). Good for gaming, VoIP, financial feeds where the latency win matters.
 
 ```go
-// quic-go sketch (see docs/02-networking/src/quic_server.go, quic_client.go in the repo)
+// quic-go sketch (full source: docs/02-networking/src/quic_server.go in the upstream guide repo)
 listener, err := quic.ListenAddr("localhost:4242", tlsConf, quicConf)
+if err != nil { return err }
 for {
-    conn, err := listener.Accept(context.Background())
+    conn, err := listener.Accept(ctx)
+    if err != nil { return err }
     go func() {
         for {
-            stream, err := conn.AcceptStream(context.Background())
+            stream, err := conn.AcceptStream(ctx)
+            if err != nil { return } // connection closed
             go handleStream(stream) // independent per stream
         }
     }()
@@ -109,8 +117,8 @@ for {
 
 ## Caveats / pitfalls
 
-- **Caveat (skill note):** never allocate a frame payload directly from an untrusted 4-byte length without a maximum-size check; validate and bound before allocating/reading. Also use `io.ReadFull` (not single `Read`) for headers and payloads.
+- **Caveat (skill note):** bound any peer-supplied length before allocating, and use `io.ReadFull` (not a single `Read`) for headers and payloads.
 - **Caveat (skill note):** HTTP/2 minimizes HTTP-level head-of-line blocking, but packet loss still blocks TCP delivery; HTTP/3 (QUIC) is the fix at transport level.
-- **Caveat (skill note):** gRPC streaming has its own flow control and max message size defaults; tune `MaxRecvMsgSize`/concurrency limits if large messages; don't confuse RPC deadlines gone with cancellation.
+- **Caveat (skill note):** gRPC streaming has its own flow control and max message size defaults; tune `MaxRecvMsgSize`/concurrency limits if large messages; handle an expired deadline (`DEADLINE_EXCEEDED`) separately from a caller cancel (`CANCELLED`).
 - Don't choose raw TCP or QUIC for performance-by-reputation: the guide's own framing is "what's right depends entirely on where performance matters and how much complexity you want to own."
 - QUIC 0-RTT must not carry non-idempotent actions; connection migration isn't full roaming in quic-go (at the cited version).

@@ -69,7 +69,7 @@ Combine them: GOGC controls frequency based on heap growth; GOMEMLIMIT constrain
 ## Verify with tools
 
 - `GODEBUG=gctrace=1 ./app` — GC frequency, heap sizes, CPU; look before/after any change.
-- `go-perf-workflow/scripts/pprof-capture.sh heap http://localhost:6060` (inuse_space = live/retained; allocs for allocation rate) and CPU profile for GC functions (`runtime.gcDrain`, `gcBgMarkWorker`, `mallocgc`).
+- `bash <skill-dir>/../go-perf-workflow/scripts/pprof-capture.sh heap http://localhost:6060` (inuse_space = live/retained; allocs for allocation rate) and CPU profile for GC functions (`runtime.gcDrain`, `gcBgMarkWorker`, `mallocgc`).
 - `go tool trace` for GC pauses/latency impact; `runtime/metrics` or `ReadMemStats` for production monitoring.
 - Load test with the real allocation profile (`go-perf-workflow/references/benchmarking.md`); check both RSS/peak memory and p99 latency/CPU — tuning trades one for the other.
 - For weak refs: `weak.Pointer.Value()` nil checks + `go vet`/`-race` on concurrent use.

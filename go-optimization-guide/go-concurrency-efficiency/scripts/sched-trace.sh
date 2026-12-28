@@ -4,7 +4,7 @@
 # Usage: sched-trace.sh <command> [args...]
 # Env:   SCHEDTRACE  override the GODEBUG scheduler value (default: schedtrace=1000,scheddetail=1)
 #
-# Example: scripts/sched-trace.sh ./my-server
+# Example: bash <skill-dir>/scripts/sched-trace.sh ./my-server
 # Read the SCHED lines: gomaxprocs, idleprocs, threads, spinningthreads, needspinning,
 # idlethreads, runqueue, gcwaiting, and per-P (schedtick, syscalltick, runqsize, timerslen).
 set -euo pipefail

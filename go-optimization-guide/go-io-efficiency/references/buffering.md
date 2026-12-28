@@ -55,8 +55,8 @@ if err := f.Close(); err != nil { return err }
 
 ## Verify with tools
 
-- Demo benchmark on this machine: `scripts/io-bench.sh` (or `-benchtime=1x` for a quick run) — compares unbuffered vs buffered file writes and unbatched vs batched writes.
-- In a real package: `go-perf-workflow/scripts/bench.sh -b 'Buffered|NotBuffered' ./...` (from `go-perf-workflow`) and compare with `benchstat`.
+- Demo benchmark on this machine: `bash <skill-dir>/scripts/io-bench.sh` (or `-benchtime=1x` for a quick run) — compares unbuffered vs buffered file writes and unbatched vs batched writes.
+- In a real package: `bash <skill-dir>/../go-perf-workflow/scripts/bench.sh -b 'Buffered|NotBuffered' ./...` (from `go-perf-workflow`) and compare with `benchstat`.
 - Syscall count: `strace -c -f <binary>` on Linux (macOS: `fs_usage`/Instruments, or use `go tool trace` + pprof syscall time); pprof CPU profile showing `syscall.syscall`/`bufio.Writer.Flush`.
 - `go tool trace` shows blocking in `fd.Read`/`fd.Write` at scale.
 - Verify `Flush()` error paths and that output is complete after every early return.

@@ -64,7 +64,7 @@ The blog ("Lazy initialization in Go using atomics") shows why:
 ## Benchmarking / verifying
 
 - There is typically **nothing specific to benchmark** for lazy init: the benefit is the avoided cost of initialization. Measure startup time, memory, and first-use latency before/after; don't expect a throughput delta.
-- `go test -race ./...` — required for any lazy-init change; concurrent first-use is exactly where races hide (`scripts/concurrency-check.sh race`).
+- `go test -race ./...` — required for any lazy-init change; concurrent first-use is exactly where races hide (`bash <skill-dir>/scripts/concurrency-check.sh race`).
 - Write a test that calls the getter concurrently from many goroutines and asserts the initializer ran once (atomic counter inside the initializer).
 - Check startup with profiles/metrics if startup time is the goal; check that a resource that is never used never allocates/opens.
 

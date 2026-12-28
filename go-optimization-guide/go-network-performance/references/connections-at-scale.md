@@ -51,27 +51,26 @@ Read what each does in the guide: small `somaxconn` drops connections when many 
 
 ## Buffered writes at 10K scale (the guide's biggest measured win)
 
-Baseline line-echo server at 10,000 connections spent 23% of traced time in `fd.Read` and **75% in `fd.Write`** — write-side backpressure. Wrapping writes in a `bufio.Writer` and flushing every 10 writes (instead of per line) changed the picture completely:
+Baseline line-echo server at 10,000 connections spent 23% of traced time in `fd.Read` and **75% in `fd.Write`** — write-side backpressure. Wrapping writes in a `bufio.Writer` and flushing every 10 lines (instead of per line) changed the picture completely. Do not copy that counter: it leaves the last lines unflushed on return and stalls clients that wait for each reply. Flush like this:
 
 ```go
 reader := bufio.NewReader(conn)
 writer := bufio.NewWriter(conn)
-count := 0
-const flushInterval = 10
 
 for {
     line, err := reader.ReadString('\n')
     if err != nil { return }
-    writer.WriteString(line)
-    count++
-    if count >= flushInterval {
-        writer.Flush()
-        count = 0
+    if _, err := writer.WriteString(line); err != nil { return }
+    // Flush only when no complete line is already waiting: pipelined input is
+    // batched, and a client waiting for each reply is not stalled.
+    pending, _ := reader.Peek(reader.Buffered())
+    if bytes.IndexByte(pending, '\n') < 0 {
+        if err := writer.Flush(); err != nil { return }
     }
 }
 ```
 
-Benchmark (AWS `c5.2xlarge` 8 CPU / 16 GiB, `tcpkali -c 10000 --connect-rate=2000 --duration=60s`):
+The guide's numbers, measured with flush-every-10, not the loop above (AWS `c5.2xlarge` 8 CPU / 16 GiB, `tcpkali -c 10000 --connect-rate=2000 --duration=60s`):
 
 | Configuration | Data sent (60 s) | Data received (60 s) | Aggregate ↓ / ↑ | Notable |
 |---|---|---|---|---|
@@ -80,7 +79,7 @@ Benchmark (AWS `c5.2xlarge` 8 CPU / 16 GiB, `tcpkali -c 10000 --connect-rate=200
 | 30K buffered connections | 2580.3 MiB | 1250.9 MiB | 174.89 / 360.75 Mbps | stable at 30K, per-conn bandwidth lower |
 | 30K buffered + SHA256 per line | 1068.3 MiB | 799.3 MiB | 111.74 / 149.35 Mbps | CPU-bound work cuts throughput; GC + systemstack_switch |
 
-Caveats: buffering adds per-message latency (flush interval); don't buffer when each message must go out immediately; always flush on loop exit/close; keep `bufio.Writer` per connection (not shared). Trace with `runtime/trace` + `go tool trace` to verify `fd.Read`/`fd.Write` balance before/after.
+Caveats: buffering adds per-message latency; don't buffer when each message must go out immediately; flush before the handler returns; keep one `bufio.Writer` per connection (not shared). Trace with `runtime/trace` + `go tool trace` to verify `fd.Read`/`fd.Write` balance before/after.
 
 ## Garbage collection / memory at high connection counts
 
@@ -91,15 +90,14 @@ Caveats: buffering adds per-message latency (flush interval); don't buffer when 
 
 - **`GOMAXPROCS`** = max Ps (threads simultaneously executing Go code); defaults to logical CPU count. Raising it helps CPU-bound work only until contention sets in; beyond the sweet spot it adds context switches, cache thrashing and contention in shared structures (GC work queues, scheduler run queues) → worse latency. Treat as a measured knob, not a default.
   - **Caveat (skill note):** Go 1.25+ makes the default GOMAXPROCS aware of cgroup CPU limits; if you explicitly set `GOMAXPROCS` you may override that. Verify behavior on your Go version before hard-coding.
-- **Use scheduler traces to diagnose**: `GODEBUG=schedtrace=1000,scheddetail=1` prints `gomaxprocs`, `idleprocs`, `threads`, `spinningthreads`, `needspinning`, `idlethreads`, `runqueue`, `gcwaiting`, per-P (`schedtick`, `syscalltick`, `runqsize`, `timerslen`) and per-M lines. `go-concurrency-efficiency/scripts/sched-trace.sh <cmd>` wraps it (also in `go-concurrency-efficiency`).
-- **Poller diagnostics**: `GODEBUG=netpoll=1` logs poller events; `GODEBUG=netpollWaitLatency=...` (experimental) rotates poller wakeups across Ps. The guide cites one result: with hundreds of thousands of HTTP/2 streams, raising GOMAXPROCS + `netpollWaitLatency=100` reduced p99 read latency by >15% by preventing poller starvation — an anecdote to validate on your version/hardware, not a default.
+- **Use scheduler traces to diagnose**: `GODEBUG=schedtrace=1000,scheddetail=1` prints `gomaxprocs`, `idleprocs`, `threads`, `spinningthreads`, `needspinning`, `idlethreads`, `runqueue`, `gcwaiting`, per-P (`schedtick`, `syscalltick`, `runqsize`, `timerslen`) and per-M lines. `bash <skill-dir>/../go-concurrency-efficiency/scripts/sched-trace.sh <cmd>` wraps it (also in `go-concurrency-efficiency`).
 - **`runtime.LockOSThread` and CPU affinity (`taskset`, `sched_setaffinity`)**: benchmarks consistently show minimal payoff for typical server/CPU-bound workloads; Go's scheduler handles placement well. They only make sense in ultra-low-latency/real-time systems with isolated cores, tightly controlled bare-metal environments, or NUMA/microsecond jitter constraints. On shared cloud VMs (noisy neighbors, virtualized cores) pinning rarely helps and can hurt. If you try it: validate with scheduler traces + benchmarks; never add it as cargo cult.
 
 ## Verify with tools
 
-- Load generators: `tcpkali` for raw TCP connection counts/bursts (`-c 30000 --connect-rate=5000`), vegeta/wrk/k6 for HTTP (`scripts/loadtest.sh`).
+- Load generators: `tcpkali` for raw TCP connection counts/bursts (`-c 30000 --connect-rate=5000`), vegeta/wrk/k6 for HTTP (`bash <skill-dir>/scripts/loadtest.sh`).
 - `go tool trace` for blocking/scheduler/syscall view; pprof (CPU/heap/goroutine/block/mutex) under load.
-- `go-concurrency-efficiency/scripts/sched-trace.sh` / `GODEBUG=schedtrace=1000,scheddetail=1`.
+- `bash <skill-dir>/../go-concurrency-efficiency/scripts/sched-trace.sh` / `GODEBUG=schedtrace=1000,scheddetail=1`.
 - Monitor `ulimit -n`, `ss -s`, `/proc/sys/net/*`, memory/RSS, fd count in production.
 - Goroutine leak tests with `goleak`; `-race` for handler/limiter code.
 
@@ -108,5 +106,5 @@ Caveats: buffering adds per-message latency (flush interval); don't buffer when 
 - Numbers above are from a specific EC2 instance and synthetic echo/hash workloads; they show directions (buffering matters, CPU work drops throughput), not guaranteed values.
 - Buffered writes + flush interval is a latency/throughput trade-off: for request-response protocols with one message each, flush immediately at the end of the response; batch only when messages stream continuously.
 - The `connLimiter` semaphore example acquires *after* Accept and before `go` — if Accept runs in a tight loop while all slots are full, the accept loop blocks, so new connections queue in the kernel backlog (desired backpressure) or get dropped when `somaxconn` is hit; that's better than unbounded goroutines, but handle Accept errors and shutdown cleanly.
-- `GOMAXPROCS`/poller knobs are Go-version-sensitive; re-measure after upgrading.
+- `GOMAXPROCS` behaviour is Go-version-sensitive; re-measure after upgrading.
 - Don't add heartbeat tickers per connection at massive counts without measuring timer overhead; size intervals sensibly (guide example uses 5–10 s).

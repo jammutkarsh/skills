@@ -4,11 +4,11 @@
 # Usage: pprof-capture.sh <cpu|heap|allocs|goroutine|block|mutex|trace> <base-url> [seconds] [outdir]
 #
 # Examples:
-#   scripts/pprof-capture.sh cpu   http://localhost:6060 30
-#   scripts/pprof-capture.sh heap  http://localhost:6060
-#   scripts/pprof-capture.sh allocs http://localhost:6060
-#   scripts/pprof-capture.sh goroutine http://localhost:6060
-#   scripts/pprof-capture.sh trace http://localhost:6060 10
+#   bash <skill-dir>/scripts/pprof-capture.sh cpu   http://localhost:6060 30
+#   bash <skill-dir>/scripts/pprof-capture.sh heap  http://localhost:6060
+#   bash <skill-dir>/scripts/pprof-capture.sh allocs http://localhost:6060
+#   bash <skill-dir>/scripts/pprof-capture.sh goroutine http://localhost:6060
+#   bash <skill-dir>/scripts/pprof-capture.sh trace http://localhost:6060 10
 #
 # The service must expose net/http/pprof (import _ "net/http/pprof" plus an HTTP server).
 # Profiles are saved under OUTDIR (default: $TMPDIR/goperf-pprof-<epoch>) for reuse.
