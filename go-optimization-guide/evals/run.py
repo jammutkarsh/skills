@@ -19,6 +19,8 @@ import tempfile
 
 SUITE = pathlib.Path(__file__).resolve().parent.parent
 
+PLUGIN = "goperf-eval"
+
 SHOULD_NOT_TRIGGER = [
     "Add a /healthz endpoint to my Go HTTP server that returns 200 and the text ok. Just show the code.",
     "My Go test fails with 'context canceled' after I refactored the handler. How do I find out which caller cancels it?",
@@ -35,13 +37,17 @@ def run(key, prompt, args, plugin, cwd):
            "--allowedTools", "Skill", "Read",
            "--disallowedTools", "Bash", "Edit", "Write", "NotebookEdit", "Agent", "WebFetch", "WebSearch"]
     try:
-        out = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=420).stdout
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=420)
+        out, err, why = p.stdout, p.stderr, f"no result, claude exited {p.returncode}"
     except subprocess.TimeoutExpired as e:
-        out = e.stdout or b""
-        out = out.decode(errors="replace") if isinstance(out, bytes) else out
+        out, err = (s.decode(errors="replace") if isinstance(s, bytes) else s or "" for s in (e.stdout, e.stderr))
+        why = "timed out"
     (args.out / f"{key}.jsonl").write_text(out)
+    if err.strip():
+        (args.out / f"{key}.stderr").write_text(err)
+        why += ": " + err.strip().splitlines()[-1][:200]
 
-    skills, answer, error = [], "", "no result (timeout or CLI failure)"
+    skills, answer, error = [], "", why
     for line in out.splitlines():
         try:
             msg = json.loads(line)
@@ -53,7 +59,10 @@ def run(key, prompt, args, plugin, cwd):
                     skills.append(c["input"].get("skill", ""))
         elif msg.get("type") == "result":
             answer = msg.get("result") or ""
-            error = msg.get("subtype") if msg.get("is_error") or not answer else ""
+            error = ""
+            if msg.get("is_error") or not answer:
+                # API failures arrive as subtype "success" with the reason in the result text.
+                error = " ".join(answer.split())[:200] or msg.get("subtype") or "empty answer"
     (args.out / f"{key}.md").write_text(f"# prompt\n\n{prompt}\n\n# skills\n\n{skills}\n\n# answer\n\n{answer}\n")
     return skills, error
 
@@ -72,7 +81,10 @@ def main():
     ours = sorted(p.parent.name for p in SUITE.glob("*/SKILL.md"))
     jobs = [(str(e["id"]), e["prompt"], e["skill"]) for e in evals]
     if args.only:
-        wanted = set(args.only.split(","))
+        wanted = {i.strip() for i in args.only.split(",")}
+        unknown = wanted - {j[0] for j in jobs}
+        if unknown:
+            ap.error(f"unknown eval ids: {', '.join(sorted(unknown))}")
         jobs = [j for j in jobs if j[0] in wanted]
     else:
         jobs += [(f"not{i}", p, None) for i, p in enumerate(SHOULD_NOT_TRIGGER, 1)]
@@ -83,7 +95,7 @@ def main():
         for name in ours:
             shutil.copytree(SUITE / name, plugin / "skills" / name)
         (plugin / ".claude-plugin").mkdir()
-        (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": "goperf-eval", "version": "0.0.0"}))
+        (plugin / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": PLUGIN, "version": "0.0.0"}))
 
         with cf.ThreadPoolExecutor(args.jobs) as pool:
             results = list(pool.map(lambda j: run(j[0], j[1], args, plugin, cwd), jobs))
@@ -93,9 +105,10 @@ def main():
         names = [s.split(":")[-1] for s in skills]
         if want:
             positives += 1
-            ok = want in names
+            ok = f"{PLUGIN}:{want}" in skills
             hits += ok
-            status = "PASS" if ok else "MISS"
+            # An installed copy of the same skill may be out of date, so it does not count.
+            status = "PASS" if ok else "OTHER-COPY" if want in names else "MISS"
         else:
             negatives += 1
             bad = any(n in ours for n in names)

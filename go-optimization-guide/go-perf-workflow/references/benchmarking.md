@@ -104,5 +104,5 @@ Read: mean alone hides tail latency — look at p95/p99/max and status codes/err
 
 ## Tool cache / scripts
 
-- `bash <skill-dir>/scripts/bench.sh` installs `benchstat` on demand into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/bin` when missing (`GOPERF_NO_INSTALL=1` disables that).
+- `bash <skill-dir>/scripts/bench.sh` installs `benchstat` on demand into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/<go version>/bin` when missing (`GOPERF_NO_INSTALL=1` disables that).
 - Load testers (`vegeta`, `wrk`, `k6`) are external binaries; install with the commands above or use `bash <skill-dir>/../go-network-performance/scripts/loadtest.sh` which picks whichever is available.

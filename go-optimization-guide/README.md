@@ -61,18 +61,18 @@ All scripts are bash. Run them from your Go project root as `bash <skill-dir>/sc
 
 | Script | What it does | Tools / auto-install |
 |---|---|---|
-| `go-perf-workflow/scripts/bench.sh` | `go test -bench -benchmem -count=10`, saves raw output, summarizes with `benchstat`; `-c old.txt new.txt` compares two runs | installs `benchstat` into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/bin` on demand |
+| `go-perf-workflow/scripts/bench.sh` | `go test -bench -benchmem -count=10`, saves raw output, summarizes with `benchstat`; `-c old.txt new.txt` compares two runs | installs `benchstat` into `${XDG_CACHE_HOME:-~/.cache}/goperf-tools/<go version>/bin` on demand |
 | `go-perf-workflow/scripts/pprof-capture.sh` | captures CPU/heap/allocs/goroutine/block/mutex/trace from a pprof endpoint; prints `-top` or next command | needs `curl` + `go tool pprof` |
 | `go-memory-efficiency/scripts/memory-check.sh` | `all` / `alignment [--fix]` / `prealloc` / `pool` / `escape [--detail]` | `fieldalignment`/`betteralign`, `prealloc -forloops`, `staticcheck SA6002`, `go vet copylocks`, `go build -gcflags=-m`; auto-installs into the tool cache |
 | `go-concurrency-efficiency/scripts/concurrency-check.sh` | `static` (go vet atomic/copylocks/lostcancel + staticcheck SA6002/SA1029/SA1012/SA2000/SA2003) / `race` / `all` | staticcheck auto-install |
 | `go-concurrency-efficiency/scripts/sched-trace.sh` | runs a command with `GODEBUG=schedtrace=1000,scheddetail=1` | bundled Go |
 | `go-io-efficiency/scripts/io-bench.sh` | local demo benchmarks: unbuffered vs `bufio.Writer` 10k file writes; unbatched vs batched writes | bundled Go (temp module, cleaned up) |
-| `go-network-performance/scripts/loadtest.sh` | constant-rate HTTP load test with first available tool (`vegeta` → `wrk` → `k6`), prints install hints otherwise | external tools, optional |
+| `go-network-performance/scripts/loadtest.sh` | HTTP load test with first available tool (`vegeta` at a fixed rate → `wrk` at max throughput → `k6`), prints install hints otherwise | external tools, optional |
 | `go-network-performance/scripts/net-debug.sh` | runs a command with `GODEBUG=netdns=2` (which DNS resolver is used) | bundled Go |
 | `go-build-and-versions/scripts/binsize.sh` | builds a main package default vs `-ldflags="-s -w"`, reports size/delta | bundled Go |
 | `go-build-and-versions/scripts/json-bench.sh` | benchmarks `encoding/json` v1 and (if available) v2 Marshal/Unmarshal for small/medium payloads | bundled Go (temp module) |
 
-**Tool cache details:** `memory-check.sh`, `concurrency-check.sh` and `bench.sh` install missing tools into `${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/bin}` (never into your system dirs). Set `GOPERF_NO_INSTALL=1` to disable auto-install. The scripts prefer their own cache over system binaries because older global copies can break against newer Go export data (observed: staticcheck 2026.2.1 fails on Go 1.27 with "export data version 5 > maximum supported version 4"; prealloc v1.1.0 fails with `package "fmt" without types`). The cache builds fresh tools with the current toolchain; for prealloc it rebuilds the cached module with current `golang.org/x/tools`.
+**Tool cache details:** `memory-check.sh`, `concurrency-check.sh` and `bench.sh` install missing tools into `${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/<go version>/bin}` (never into your system dirs). Set `GOPERF_NO_INSTALL=1` to disable auto-install. The scripts prefer their own cache over system binaries because older global copies can break against newer Go export data (observed: staticcheck 2026.2.1 fails on Go 1.27 with "export data version 5 > maximum supported version 4"; prealloc v1.1.0 fails with `package "fmt" without types`). The cache builds fresh tools with the current toolchain; for prealloc it rebuilds the cached module with current `golang.org/x/tools`.
 
 **Verified locally on:** Go 1.27.5, darwin/arm64 (Apple M3) — `bench.sh`, `pprof-capture.sh`, `memory-check.sh` (all subcommands incl. `--fix`), `concurrency-check.sh`, `io-bench.sh`, `binsize.sh`, `json-bench.sh`, and `loadtest.sh` (both the no-tool install hints and the vegeta path against a local HTTP server), plus `bash -n` on every script.
 

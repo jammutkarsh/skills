@@ -13,11 +13,13 @@
 #                  SA2003 (deferred Lock right after Lock)
 #
 # Default package pattern: ./...
-# Missing staticcheck is installed into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/bin}.
+# Missing staticcheck is installed into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/<go version>/bin}.
 # Set GOPERF_NO_INSTALL=1 to forbid installation.
 set -uo pipefail
 
-TOOLS_DIR="${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/bin}"
+# One cache per Go version: tools built for an older Go can fail on newer export data.
+GO_VERSION="$(go env GOVERSION 2>/dev/null | tr ' /' '__' || true)"
+TOOLS_DIR="${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/${GO_VERSION:-unknown}/bin}"
 
 usage() { awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit "${1:-0}"; }
 

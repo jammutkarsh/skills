@@ -10,11 +10,13 @@
 #
 # Default package pattern: ./...
 # Tools used: fieldalignment / betteralign, prealloc (-forloops), staticcheck, go vet, go build.
-# Missing tools are installed into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/bin}.
+# Missing tools are installed into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/<go version>/bin}.
 # Set GOPERF_NO_INSTALL=1 to forbid installation (the script then prints the install command).
 set -uo pipefail
 
-TOOLS_DIR="${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/bin}"
+# One cache per Go version: tools built for an older Go can fail on newer export data.
+GO_VERSION="$(go env GOVERSION 2>/dev/null | tr ' /' '__' || true)"
+TOOLS_DIR="${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/${GO_VERSION:-unknown}/bin}"
 
 usage() { awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit "${1:-0}"; }
 
@@ -30,12 +32,6 @@ find_tool() {
     if [ -n "$p" ] && [ -x "$p" ]; then printf '%s\n' "$p"; return 0; fi
   done
   return 1
-}
-
-no_install_hint() { # name install-cmd
-  if [ "${GOPERF_NO_INSTALL:-0}" = "1" ]; then
-    echo "missing $1. Install with: $2" >&2
-  fi
 }
 
 ensure_go_tool() { # name pkg
@@ -104,10 +100,17 @@ run_alignment() {
     else
       return 1
     fi
-    # analysis drivers exit 3 when diagnostics were found (here: fixed).
-    if [ "$rc" = "0" ] || [ "$rc" = "3" ]; then
-      echo "alignment fixes applied — now run: go build ./... && go test ./..." >&2
-      return 0
+    # Analysis drivers exit 3 when they report diagnostics, fixed or not.
+    if [ "$rc" != "0" ] && [ "$rc" != "3" ]; then return "$rc"; fi
+    # Some structs are reported but left alone (positional literals, one-line
+    # declarations), so check again instead of trusting the exit status.
+    echo "== structs still misaligned after the rewrite ==" >&2
+    rc=0
+    "$bin" "${pkgs[@]}" || rc=$?
+    if [ "$rc" = "0" ]; then
+      echo "none. Now run: go build ./... && go test ./..." >&2
+    else
+      echo "the structs above were NOT rewritten; reorder them by hand or leave them. Then run: go build ./... && go test ./..." >&2
     fi
     return "$rc"
   fi

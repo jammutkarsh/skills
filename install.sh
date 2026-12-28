@@ -59,9 +59,13 @@ plugin_installed() {
     PLUGIN_LIST="$(claude plugin list --json 2>/dev/null || true)"
     PLUGIN_LIST_LOADED=1
   fi
-  # Match any JSON string starting with "<plugin>@"; the installed id is
-  # "id": "<plugin>@<marketplace>". Avoids depending on exact whitespace.
-  [[ "$PLUGIN_LIST" == *"\"${plugin}@"* ]]
+  # Only a user-scope install counts: a project-scope one is not available elsewhere.
+  # Without node the check fails and the plugin is installed again.
+  printf '%s' "$PLUGIN_LIST" | node -e '
+    const list = JSON.parse(require("fs").readFileSync(0, "utf8"));
+    const found = list.some((p) => p.scope === "user" && p.id.startsWith(process.argv[1] + "@"));
+    process.exit(found ? 0 : 1);
+  ' "$plugin" 2>/dev/null
 }
 
 install_plugin() {

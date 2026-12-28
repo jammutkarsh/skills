@@ -2,7 +2,8 @@
 # loadtest.sh — run a quick HTTP load test with whichever guide tool is installed.
 #
 # Usage: loadtest.sh <url> [--rate N] [--duration 30s] [--tool vegeta|wrk|k6]
-#   --rate N        requests/sec target for vegeta (default 100) / VU estimate for k6
+#   --rate N        requests/sec target for vegeta (default 100) / VU estimate for k6;
+#                   wrk has no rate limit and ignores it
 #   --duration D    load duration (default 30s); also sets k6 hold stage
 #   --tool T        force vegeta | wrk | k6 (default: first available, in that order)
 #
@@ -21,11 +22,12 @@ usage() { awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; ex
 
 url=""
 rate="100"
+rate_set=0
 duration="30s"
 want_tool=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --rate) rate="${2:-}"; shift 2 ;;
+    --rate) rate="${2:-}"; rate_set=1; shift 2 ;;
     --duration) duration="${2:-}"; shift 2 ;;
     --tool) want_tool="${2:-}"; shift 2 ;;
     -h|--help) usage 0 ;;
@@ -78,8 +80,11 @@ case "$tool" in
       echo "wrk not found. Install: brew install wrk (or build from source)" >&2
       exit 2
     fi
-    echo "+ wrk -t4 -c100 -d$duration $url" >&2
-    wrk -t4 -c100 -d"$duration" "$url" | tee "$workdir/wrk.txt"
+    if [ "$rate_set" = "1" ]; then
+      echo "warning: wrk ignores --rate and runs at maximum throughput; install vegeta for a fixed rate" >&2
+    fi
+    echo "+ wrk -t4 -c100 --latency -d$duration $url" >&2
+    wrk -t4 -c100 --latency -d"$duration" "$url" | tee "$workdir/wrk.txt"
     ;;
   k6)
     if ! have k6; then

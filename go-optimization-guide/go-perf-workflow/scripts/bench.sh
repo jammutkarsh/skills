@@ -12,11 +12,13 @@
 #   bash <skill-dir>/scripts/bench.sh -p 1,8 ./pkg                       # run with -cpu=1,8
 #   bash <skill-dir>/scripts/bench.sh -c /tmp/old.txt /tmp/new.txt
 #
-# benchstat is installed on demand into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/bin}.
+# benchstat is installed on demand into ${GOPERF_TOOLS_DIR:-$XDG_CACHE_HOME/goperf-tools/<go version>/bin}.
 # Set GOPERF_NO_INSTALL=1 to forbid auto-install.
 set -euo pipefail
 
-TOOLS_DIR="${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/bin}"
+# One cache per Go version: tools built for an older Go can fail on newer export data.
+GO_VERSION="$(go env GOVERSION 2>/dev/null | tr ' /' '__' || true)"
+TOOLS_DIR="${GOPERF_TOOLS_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/goperf-tools/${GO_VERSION:-unknown}/bin}"
 
 usage() { awk 'NR>1 && /^#/ {sub(/^# ?/, ""); print; next} NR>1 {exit}' "$0"; exit "${1:-0}"; }
 
@@ -70,14 +72,13 @@ while getopts ":b:n:o:c:p:h" opt; do
 done
 shift $((OPTIND - 1))
 
-benchstat_bin="$(ensure_benchstat)"
-
 if [ "$mode" = "compare" ]; then
   new="${1:-}"
   if [ -z "$new" ] || [ ! -f "$old" ] || [ ! -f "$new" ]; then
     echo "usage: bench.sh -c OLD.txt NEW.txt (both files must exist)" >&2
     exit 1
   fi
+  benchstat_bin="$(ensure_benchstat)"
   exec "$benchstat_bin" "$old" "$new"
 fi
 
@@ -106,7 +107,11 @@ fi
 
 echo
 echo "raw run saved: $out" >&2
-echo "--- benchstat (${count} samples) ---"
-"$benchstat_bin" "$out" || true
+if benchstat_bin="$(ensure_benchstat)"; then
+  echo "--- benchstat (${count} samples) ---"
+  "$benchstat_bin" "$out" || true
+else
+  echo "benchstat unavailable; the raw results above are complete." >&2
+fi
 echo
 echo "Compare after a change:  $0 -c \"$out\" <new-run.txt>" >&2
