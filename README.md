@@ -6,7 +6,7 @@ Personal agent skills by [jammutkarsh](https://github.com/jammutkarsh), packaged
 
 This repo centrally tracks the installed agent skills for OpenCode and Claude Code:
 
-- [`dashboard/skills.html`](dashboard/skills.html) — skills grouped by use case with collapsible sections, a use-case filter bar below the sticky navbar, a library dropdown in the navbar, sticky search, installed/local filter, a checkbox hiding Figma/Cloudflare/EGM/Slack/Claude skills by default, use-case and library tags on every card, inline icon-only copy + repository buttons, and per-skill detail pages.
+- [`dashboard/skills.html`](dashboard/skills.html) — skills grouped by use case with collapsible sections, a use-case filter bar below the sticky navbar, a library dropdown in the navbar, sticky search, scope filter (All scopes / Installed / Local, All scopes by default), a checkbox hiding Figma/Cloudflare/EGM/Slack/Claude skills by default, use-case and library tags on every card, inline icon-only copy + repository buttons, and per-skill detail pages.
 - [`dashboard/usage.html`](dashboard/usage.html) — tracked skill usage metrics.
 - [`dashboard/index.html`](dashboard/index.html) — hub linking both views.
 
