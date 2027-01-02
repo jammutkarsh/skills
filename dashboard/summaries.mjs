@@ -1,6 +1,10 @@
 // Curated, concise English summaries + differentiators for installed skills.
 // Format: { summary, standout? }. "standout" is set when similar skills exist.
 export const SUMMARIES = {
+  "projections-explore": {
+    summary: "Explores Projections in the current repository: pulls the upstream agent guide, finds the built-in projections that apply and sweeps them over recent pull requests.",
+    standout: "Fetches its prompt from projections.githubnext.com so it tracks the current release; pr-change-projection builds one custom projection for a PR instead.",
+  },
   "pr-change-projection": {
     summary: "Builds a project-specific Projections view showing what a complex PR changes before it merges.",
     standout: "Review-time projection step that pairs with the Projections CLI; no other skill creates change projections.",
@@ -142,6 +146,30 @@ export const SUMMARIES = {
   "go-conventions": {
     summary: "Applies Go conventions for errors, JSON, pgx/SQLSTATE, Go versions, OTel and test paths.",
     standout: "Go-specific correctness and style reference.",
+  },
+  "go-perf-workflow": {
+    summary: "Sets the measure → profile → change → verify loop for Go performance work and routes to the right playbook.",
+    standout: "Entry point that requires benchmark or profile evidence before applying any pattern.",
+  },
+  "go-memory-efficiency": {
+    summary: "Conditional Go allocation patterns: sync.Pool, preallocation, field alignment, interface boxing, zero-copy, GC tuning, escape analysis.",
+    standout: "Ships fieldalignment/betteralign, prealloc, staticcheck and escape-analysis wrappers with the guide's when-to-use/avoid lists.",
+  },
+  "go-concurrency-efficiency": {
+    summary: "Conditional Go concurrency patterns: worker pools, atomics vs mutexes, lazy init, immutable data sharing and context.",
+    standout: "Includes concurrency-check.sh (vet + staticcheck + race) and sched-trace.sh.",
+  },
+  "go-io-efficiency": {
+    summary: "Go buffering and batching guidance with the guide's latency and durability trade-offs.",
+    standout: "io-bench.sh reproduces the buffering/batching benchmarks locally.",
+  },
+  "go-network-performance": {
+    summary: "Tunes Go networking: net/http and net.Conn, 10K+ connections, scheduler, backpressure, load shedding, leaks, transports, sockets, DNS, TLS.",
+    standout: "Covers HTTP/1.1 through QUIC with workload-dependent conditions and load-test/profile scripts.",
+  },
+  "go-build-and-versions": {
+    summary: "Explains Go build/linker flags and Go 1.24–1.27 performance findings, including the Go 1.27 JSON encode regression.",
+    standout: "Separates size/debug flags from runtime speedups; binsize.sh and json-bench.sh measure locally.",
   },
   "post-deploy-verification": {
     summary: "Answers whether a production deploy or migration is safe using checked vs unconfirmed evidence.",

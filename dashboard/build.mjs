@@ -16,7 +16,7 @@ const CATEGORIES = [
     id: "projections",
     title: "Projections",
     blurb: "Seeing systems and what a change reshapes, with GitHub Projections.",
-    members: ["pr-change-projection"],
+    members: ["projections-explore", "pr-change-projection"],
   },
   {
     id: "ui",
@@ -68,6 +68,15 @@ const CATEGORIES = [
     members: [
       "tui-test", "webapp-testing", "browser-ui-testing", "tdd",
       "business-logic-tests", "web-perf", "benchmark-on-target-hardware", "unbrowse",
+    ],
+  },
+  {
+    id: "performance",
+    title: "Performance",
+    blurb: "Profiling, allocations, concurrency, I/O and network tuning for Go services.",
+    members: [
+      "go-perf-workflow", "go-memory-efficiency", "go-concurrency-efficiency",
+      "go-io-efficiency", "go-network-performance", "go-build-and-versions",
     ],
   },
   {
@@ -267,7 +276,20 @@ const REPO_LIBRARY = {
   "egoist/kero": "Kero",
 };
 
+// Go performance skills live in this repo under go-optimization-guide/; they
+// share the repo with the ambition skills, so identify them by name.
+const GO_GUIDE_SKILLS = new Set([
+  "go-perf-workflow", "go-memory-efficiency", "go-concurrency-efficiency",
+  "go-io-efficiency", "go-network-performance", "go-build-and-versions",
+]);
+
+function libraryFor(name, repoUrl) {
+  if (GO_GUIDE_SKILLS.has(name)) return "Go Optimization Guide";
+  return REPO_LIBRARY[repoSlug(repoUrl)] || "";
+}
+
 const PLUGIN_LIBRARIES = {
+  "go-performance": { name: "Go Optimization Guide", repo: "https://github.com/jammutkarsh/skills" },
   "superpowers": { name: "Superpowers", repo: "https://github.com/obra/superpowers" },
   "mattpocock-skills": { name: "Matt Pocock Skills", repo: "https://github.com/mattpocock/skills" },
   "cloudflare": { name: "Cloudflare", repo: "https://github.com/cloudflare/skills" },
@@ -363,7 +385,7 @@ function loadLockSources() {
     for (const [name, entry] of Object.entries(lock.skills || {})) {
       const url = normalizeRepoUrl(entry.sourceUrl);
       const key = entry.source || repoSlug(url);
-      if (url || key) map.set(name, { url, library: REPO_LIBRARY[key] || REPO_LIBRARY[repoSlug(url)] || "" });
+      if (url || key) map.set(name, { url, library: libraryFor(name, url) || REPO_LIBRARY[key] });
     }
   } catch {}
   return map;
@@ -440,7 +462,7 @@ function collectSkills(lockSources) {
       const repoUrl = lock?.url || PUBLIC_REPOS[name] || (CLOUDFLARE_SKILLS.has(name) ? "https://github.com/cloudflare/skills" : "") || gitRepoForSkill(skillFile) || "";
       let library = lock?.library || "";
       if (!library && CLOUDFLARE_SKILLS.has(name)) library = "Cloudflare";
-      if (!library && repoUrl) library = REPO_LIBRARY[repoSlug(repoUrl)] || "";
+      if (!library && repoUrl) library = libraryFor(name, repoUrl);
       candidates.push({
         path: skillFile, name, description, repoUrl, library,
         agent: root.endsWith(".agents/skills") ? "OpenCode" : "Claude Code",
@@ -456,7 +478,7 @@ function collectSkills(lockSources) {
       const { name: fmName, description } = parseFrontmatter(text);
       const name = fmName || path.basename(path.dirname(skillFile));
       const repoUrl = gitRepoForSkill(skillFile) || "";
-      const library = REPO_LIBRARY[repoSlug(repoUrl)] || "";
+      const library = libraryFor(name, repoUrl);
       candidates.push({ path: skillFile, name, description, repoUrl, library, agent: "OpenCode" });
     }
   }
@@ -661,7 +683,7 @@ const LIBRARY_ORDER = [
   "Superpowers", "Matt Pocock Skills", "Cloudflare", "Anthropic Skills", "Claude Built-in",
   "Figma", "EGM", "Slack",
   "Specular", "LinkedIn Skills", "transitions.dev", "Cinetic", "AI Job Search",
-  "Open Code Review", "Ambition", "Cinematic Skills",
+  "Open Code Review", "Ambition", "Go Optimization Guide", "Cinematic Skills",
 ];
 const libraries = [...libraryMap.values()].sort((a, b) => {
   const ai = LIBRARY_ORDER.indexOf(a.name), bi = LIBRARY_ORDER.indexOf(b.name);
@@ -950,7 +972,7 @@ let activeUsecase = "all";
 
 const applyFilters = () => {
   const q = (search?.value || "").trim().toLowerCase();
-  const scope = scopeFilter?.value || "installed";
+  const scope = scopeFilter?.value || "all";
   const hide = hideBundled?.checked !== false;
   for (const option of libraryFilter?.options || []) {
     if (option.dataset.hiddenLib === "true") option.hidden = hide;
@@ -960,7 +982,7 @@ const applyFilters = () => {
   }
   const library = libraryFilter?.value || "all";
   const baseCards = cards.filter((card) =>
-    card.dataset.scope === scope &&
+    (scope === "all" || card.dataset.scope === scope) &&
     !(hide && HIDDEN_LIBRARIES.has(card.dataset.library)) &&
     (library === "all" || card.dataset.library === library) &&
     (!q || card.dataset.search.includes(q))
@@ -982,7 +1004,7 @@ const applyFilters = () => {
   }
   const sectionCounts = new Map();
   for (const card of cards) {
-    const inScope = card.dataset.scope === scope;
+    const inScope = scope === "all" || card.dataset.scope === scope;
     const inHidden = hide && HIDDEN_LIBRARIES.has(card.dataset.library);
     const inLibrary = library === "all" || card.dataset.library === library;
     const inUsecase = activeUsecase === "all" || card.dataset.usecase === activeUsecase;
@@ -1132,7 +1154,8 @@ const navTools = `<div class="nav-search">
 <div class="select-wrap">
   <label class="sr-only" for="scope-filter">Skill scope</label>
   <select class="input scope-select" id="scope-filter" title="Filter by scope">
-    <option value="installed" selected>Installed</option>
+    <option value="all" selected>All scopes</option>
+    <option value="installed">Installed</option>
     <option value="local">Local</option>
   </select>
   <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
